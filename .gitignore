@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+*.keystore
+*.jks
+android-app/build/
+android-app/assets/
+*.apk
+.DS_Store
