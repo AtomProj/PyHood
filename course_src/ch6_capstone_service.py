@@ -991,4 +991,5 @@ def get_modules():
         "lessons": [pr_l1, pr_l2, pr_l3, pr_l4, pr_l5, pr_l6],
     }
 
-    return [mod_eng, mod_project]
+    import ch6_beginner_theory
+    return ch6_beginner_theory.apply([mod_eng, mod_project])
