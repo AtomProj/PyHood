@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "version": "2.5.0",
-  "updatedAt": "2026-12-23T21:37:52Z",
+  "version": "2.6.0",
+  "updatedAt": "2026-12-26T09:15:19Z",
   "repo": "AtomProj/PyHood",
   "lessonsUrl": "https://raw.githubusercontent.com/AtomProj/PyHood/main/lessons.json",
-  "modules": 21,
-  "lessons": 71,
-  "steps": 427,
-  "traps": 142
+  "modules": 23,
+  "lessons": 81,
+  "steps": 476,
+  "traps": 162
 }

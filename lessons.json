@@ -26179,6 +26179,2729 @@
           ]
         }
       ]
+    },
+    {
+      "id": "Продв+",
+      "title": "Инженерный Python — try/except, yield, декораторы, SQLite",
+      "description": "Мост к продакшн-коду: надёжная обработка ошибок, стриминг yield, @retry и хранение знаний в JSON/SQLite.",
+      "lessons": [
+        {
+          "id": "eng-try-except-finally",
+          "title": "Исключения try / except / else / finally в продакшн-коде",
+          "subtitle": "Как перехватывать сбои ввода и API, не роняя весь сервис",
+          "theory": {
+            "keyIdea": "Блок else выполняется ТОЛЬКО если в try не было ошибки, а finally выполняется ВСЕГДА — даже при исключении или return (идеально для освобождения ресурсов и логов).",
+            "sections": [
+              {
+                "heading": "Почему нельзя писать голый except:",
+                "text": "Голый except: перехватывает даже системные сигналы вроде KeyboardInterrupt (Ctrl+C). В сервисах всегда указывают конкретный тип (ValueError, KeyError, TimeoutError) — так реальные баги не прячутся молча.",
+                "code": "try:\n    val = int(raw)\nexcept ValueError:\n    val = 0\nelse:\n    ok = True\nfinally:\n    done = True"
+              },
+              {
+                "heading": "Зачем это в ИИ-сервисе",
+                "text": "Внешний API LLM может вернуть битый JSON или таймаут. Изоляция опасной строки в try/except позволяет вернуть аккуратный fallback-ответ вместо падения всего сервера с кодом 500."
+              }
+            ]
+          },
+          "debugger": {
+            "title": "Разбор try / except / else / finally на двух входах",
+            "code": [
+              "log = []",
+              "for raw in ['42', 'bad']:",
+              "    try:",
+              "        num = int(raw)",
+              "    except ValueError:",
+              "        log.append('err')",
+              "    else:",
+              "        log.append(f'ok:{num}')",
+              "    finally:",
+              "        log.append('done')",
+              "print(log)"
+            ],
+            "steps": [
+              {
+                "line": 1,
+                "explanation": "Создаём пустой журнал событий log (0xC10).",
+                "vars": [
+                  {
+                    "name": "log",
+                    "ref": "0xC10",
+                    "changed": true
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xC10",
+                    "type": "list",
+                    "label": "log",
+                    "items": [],
+                    "changed": true
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 4,
+                "explanation": "raw = '42': int('42') успешно возвращает 42 без исключения.",
+                "vars": [
+                  {
+                    "name": "raw",
+                    "value": "'42'",
+                    "changed": true
+                  },
+                  {
+                    "name": "num",
+                    "value": "42",
+                    "changed": true
+                  },
+                  {
+                    "name": "log",
+                    "ref": "0xC10"
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xC10",
+                    "type": "list",
+                    "label": "log",
+                    "items": []
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 8,
+                "explanation": "Ошибки не было → блок except пропущен, выполняется else: добавляем 'ok:42'.",
+                "vars": [
+                  {
+                    "name": "raw",
+                    "value": "'42'"
+                  },
+                  {
+                    "name": "num",
+                    "value": "42"
+                  },
+                  {
+                    "name": "log",
+                    "ref": "0xC10"
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xC10",
+                    "type": "list",
+                    "label": "log",
+                    "items": [
+                      "'ok:42'"
+                    ],
+                    "changedIndices": [
+                      0
+                    ]
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 10,
+                "explanation": "finally срабатывает всегда — записываем 'done'.",
+                "vars": [
+                  {
+                    "name": "raw",
+                    "value": "'42'"
+                  },
+                  {
+                    "name": "log",
+                    "ref": "0xC10"
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xC10",
+                    "type": "list",
+                    "label": "log",
+                    "items": [
+                      "'ok:42'",
+                      "'done'"
+                    ],
+                    "changedIndices": [
+                      1
+                    ]
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 6,
+                "explanation": "raw = 'bad': int('bad') бросает ValueError → управление прыгает в except, else пропускается!",
+                "vars": [
+                  {
+                    "name": "raw",
+                    "value": "'bad'",
+                    "changed": true
+                  },
+                  {
+                    "name": "log",
+                    "ref": "0xC10"
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xC10",
+                    "type": "list",
+                    "label": "log",
+                    "items": [
+                      "'ok:42'",
+                      "'done'",
+                      "'err'"
+                    ],
+                    "changedIndices": [
+                      2
+                    ]
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 10,
+                "explanation": "finally снова срабатывает после except — добавляем 'done'.",
+                "vars": [
+                  {
+                    "name": "raw",
+                    "value": "'bad'"
+                  },
+                  {
+                    "name": "log",
+                    "ref": "0xC10"
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xC10",
+                    "type": "list",
+                    "label": "log",
+                    "items": [
+                      "'ok:42'",
+                      "'done'",
+                      "'err'",
+                      "'done'"
+                    ],
+                    "changedIndices": [
+                      3
+                    ]
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 11,
+                "explanation": "Цикл завершён чисто, сервис не упал: ['ok:42', 'done', 'err', 'done'].",
+                "vars": [
+                  {
+                    "name": "log",
+                    "ref": "0xC10"
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xC10",
+                    "type": "list",
+                    "label": "log",
+                    "items": [
+                      "'ok:42'",
+                      "'done'",
+                      "'err'",
+                      "'done'"
+                    ]
+                  }
+                ],
+                "stdout": [
+                  "['ok:42', 'done', 'err', 'done']"
+                ]
+              }
+            ]
+          },
+          "traps": [
+            {
+              "id": "trap-1",
+              "title": "return внутри finally перетирает return из try!",
+              "question": "Что выведет код и почему?",
+              "code": "def f():\n    try:\n        return 'from_try'\n    finally:\n        return 'from_finally'\nprint(f())",
+              "output": "from_finally",
+              "explanation": "Блок finally обязан выполниться перед выходом из функции, поэтому его return полностью переписывает возврат из try.",
+              "fixCode": "# Не пишите return внутри finally — только очистку ресурсов"
+            },
+            {
+              "id": "trap-2",
+              "title": "Перехват Exception не спасает от NameError в самом except",
+              "question": "Что выведет код и почему?",
+              "code": "try:\n    x = int('a')\nexcept ValueError:\n    pass\nprint('x' in locals())",
+              "output": "False",
+              "explanation": "int('a') упал ДО присваивания, поэтому переменная x так и не была создана.",
+              "fixCode": "x = None\ntry:\n    x = int('a')\nexcept ValueError:\n    pass"
+            }
+          ]
+        },
+        {
+          "id": "eng-generators-yield",
+          "title": "Генераторы (yield) и потоковый стриминг ответов LLM",
+          "subtitle": "Заморозка кадра стека и обработка данных за O(1) памяти",
+          "theory": {
+            "keyIdea": "Функция с yield не вычисляет весь список сразу — она возвращает объект-генератор, который выдаёт по одному элементу при каждом next() и запоминает точку остановки в памяти.",
+            "sections": [
+              {
+                "heading": "Почему стриминг в ChatGPT/Gemini работает на генераторах",
+                "text": "Вместо того чтобы ждать 5 секунд, пока LLM сгенерирует 300 слов, сервер отдаёт пользователю каждый токен сразу через yield chunk (Server-Sent Events). И для чтения гигабайтных файлов перед индексацией RAG генератор тратит O(1) RAM.",
+                "code": "def stream_tokens(words):\n    for w in words:\n        yield w"
+              }
+            ]
+          },
+          "debugger": {
+            "title": "Пошаговая работа генератора-стримера",
+            "code": [
+              "def stream_reply(words):",
+              "    for w in words:",
+              "        yield w.upper()",
+              "gen = stream_reply(['rag', 'ok'])",
+              "first = next(gen)",
+              "rest = list(gen)",
+              "print(first, rest)"
+            ],
+            "steps": [
+              {
+                "line": 4,
+                "explanation": "Вызов stream_reply(...) НЕ запускает тело цикла! Создаётся ленивый объект-генератор gen (0xC20) в состоянии «на старте».",
+                "vars": [
+                  {
+                    "name": "gen",
+                    "ref": "0xC20",
+                    "changed": true
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xC20",
+                    "type": "object",
+                    "className": "generator",
+                    "label": "gen",
+                    "attrs": [
+                      {
+                        "key": "state",
+                        "value": "'suspended'"
+                      },
+                      {
+                        "key": "index",
+                        "value": 0
+                      }
+                    ],
+                    "changed": true
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 3,
+                "explanation": "next(gen) запускает генератор до первого yield: w = 'rag', отдаём 'RAG' и замораживаем кадр стека.",
+                "vars": [
+                  {
+                    "name": "w",
+                    "value": "'rag'",
+                    "changed": true
+                  },
+                  {
+                    "name": "first",
+                    "value": "'RAG'",
+                    "changed": true
+                  },
+                  {
+                    "name": "gen",
+                    "ref": "0xC20"
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xC20",
+                    "type": "object",
+                    "className": "generator",
+                    "label": "gen",
+                    "attrs": [
+                      {
+                        "key": "state",
+                        "value": "'paused @ line 3'"
+                      },
+                      {
+                        "key": "index",
+                        "value": 1
+                      }
+                    ],
+                    "changedKeys": [
+                      "state",
+                      "index"
+                    ]
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 6,
+                "explanation": "list(gen) дочитывает ТОЛЬКО оставшиеся элементы с места паузы: получает ['OK'], после чего генератор исчерпан (exhausted).",
+                "vars": [
+                  {
+                    "name": "first",
+                    "value": "'RAG'"
+                  },
+                  {
+                    "name": "rest",
+                    "ref": "0xC21",
+                    "changed": true
+                  },
+                  {
+                    "name": "gen",
+                    "ref": "0xC20"
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xC20",
+                    "type": "object",
+                    "className": "generator",
+                    "label": "gen",
+                    "attrs": [
+                      {
+                        "key": "state",
+                        "value": "'exhausted'"
+                      },
+                      {
+                        "key": "index",
+                        "value": 2
+                      }
+                    ],
+                    "changedKeys": [
+                      "state",
+                      "index"
+                    ]
+                  },
+                  {
+                    "id": "0xC21",
+                    "type": "list",
+                    "label": "rest",
+                    "items": [
+                      "'OK'"
+                    ],
+                    "changed": true
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 7,
+                "explanation": "Печатаем первый токен и остаток потока: RAG ['OK']. Повторный list(gen) вернул бы [].",
+                "vars": [
+                  {
+                    "name": "first",
+                    "value": "'RAG'"
+                  },
+                  {
+                    "name": "rest",
+                    "ref": "0xC21"
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xC21",
+                    "type": "list",
+                    "label": "rest",
+                    "items": [
+                      "'OK'"
+                    ]
+                  }
+                ],
+                "stdout": [
+                  "RAG ['OK']"
+                ]
+              }
+            ]
+          },
+          "traps": [
+            {
+              "id": "trap-1",
+              "title": "Повторный проход по генератору даёт пустоту",
+              "question": "Что выведет код и почему?",
+              "code": "g = (x * 2 for x in [1, 2])\nprint(sum(g), sum(g))",
+              "output": "6 0",
+              "explanation": "Генератор одноразовый: первый sum(g) исчерпал его до конца, поэтому второй sum(g) получил 0 элементов.",
+              "fixCode": "nums = [x * 2 for x in [1, 2]]  # если нужно читать дважды"
+            },
+            {
+              "id": "trap-2",
+              "title": "next() на пустом генераторе без default бросает StopIteration",
+              "question": "Что выведет код и почему?",
+              "code": "g = iter([])\nprint(next(g))",
+              "output": "StopIteration: ",
+              "explanation": "Когда элементы закончились, next(g) сигнализирует StopIteration. Передайте второй аргумент default, чтобы избежать ошибки.",
+              "fixCode": "print(next(g, None))"
+            }
+          ]
+        },
+        {
+          "id": "eng-decorators-retry",
+          "title": "Декораторы под капотом: обёртка @retry и роутинг API",
+          "subtitle": "Почему @decorator — это просто синтаксический сахар для fn = decorator(fn)",
+          "theory": {
+            "keyIdea": "Декоратор принимает функцию как объект, заворачивает её в замыкание wrapper(*args, **kwargs) и возвращает новую функцию. Так устроены @app.post('/ask') в FastAPI, @lru_cache и @retry для запросов к LLM.",
+            "sections": [
+              {
+                "heading": "Как работает @retry для нестабильной сети",
+                "text": "Вместо того чтобы дублировать циклы попыток в каждой функции вызова API, логику повтора выносят в один декоратор. В памяти имя функции начинает ссылаться на wrapper, а исходная функция хранится внутри его замыкания.",
+                "code": "def retry_once(fn):\n    def wrapper(*args, **kwargs):\n        try:\n            return fn(*args, **kwargs)\n        except RuntimeError:\n            return fn(*args, **kwargs)\n    return wrapper"
+              }
+            ]
+          },
+          "debugger": {
+            "title": "Декоратор @retry_once спасает сбойный вызов LLM",
+            "code": [
+              "def retry_once(fn):",
+              "    def wrapper():",
+              "        try:",
+              "            return fn()",
+              "        except RuntimeError:",
+              "            return fn()",
+              "    return wrapper",
+              "attempts = [0]",
+              "@retry_once",
+              "def call_llm():",
+              "    attempts[0] += 1",
+              "    if attempts[0] == 1:",
+              "        raise RuntimeError('timeout')",
+              "    return 'OK'",
+              "res = call_llm()",
+              "print(res, attempts[0])"
+            ],
+            "steps": [
+              {
+                "line": 9,
+                "explanation": "Синтаксис @retry_once сразу после def вызывает call_llm = retry_once(call_llm). Имя call_llm теперь указывает на wrapper (0xC31), хранящий ссылку на оригинал (0xC30).",
+                "vars": [
+                  {
+                    "name": "call_llm",
+                    "ref": "0xC31",
+                    "changed": true
+                  },
+                  {
+                    "name": "attempts",
+                    "ref": "0xC32",
+                    "changed": true
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xC31",
+                    "type": "object",
+                    "className": "function",
+                    "label": "wrapper",
+                    "attrs": [
+                      {
+                        "key": "__closure__.fn",
+                        "ref": "0xC30"
+                      }
+                    ],
+                    "changed": true
+                  },
+                  {
+                    "id": "0xC30",
+                    "type": "object",
+                    "className": "function",
+                    "label": "orig_call_llm",
+                    "attrs": [
+                      {
+                        "key": "name",
+                        "value": "'call_llm'"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "0xC32",
+                    "type": "list",
+                    "label": "attempts",
+                    "items": [
+                      0
+                    ],
+                    "changed": true
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 13,
+                "explanation": "Попытка 1 внутри wrapper: attempts[0] становится 1, оригинал бросает RuntimeError('timeout').",
+                "vars": [
+                  {
+                    "name": "call_llm",
+                    "ref": "0xC31"
+                  },
+                  {
+                    "name": "attempts",
+                    "ref": "0xC32"
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xC31",
+                    "type": "object",
+                    "className": "function",
+                    "label": "wrapper",
+                    "attrs": [
+                      {
+                        "key": "__closure__.fn",
+                        "ref": "0xC30"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "0xC30",
+                    "type": "object",
+                    "className": "function",
+                    "label": "orig_call_llm",
+                    "attrs": [
+                      {
+                        "key": "name",
+                        "value": "'call_llm'"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "0xC32",
+                    "type": "list",
+                    "label": "attempts",
+                    "items": [
+                      1
+                    ],
+                    "changedIndices": [
+                      0
+                    ]
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 6,
+                "explanation": "except RuntimeError перехватывает сбой и делает повторный вызов fn()!",
+                "vars": [
+                  {
+                    "name": "call_llm",
+                    "ref": "0xC31"
+                  },
+                  {
+                    "name": "attempts",
+                    "ref": "0xC32"
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xC31",
+                    "type": "object",
+                    "className": "function",
+                    "label": "wrapper",
+                    "attrs": [
+                      {
+                        "key": "__closure__.fn",
+                        "ref": "0xC30"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "0xC30",
+                    "type": "object",
+                    "className": "function",
+                    "label": "orig_call_llm",
+                    "attrs": [
+                      {
+                        "key": "name",
+                        "value": "'call_llm'"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "0xC32",
+                    "type": "list",
+                    "label": "attempts",
+                    "items": [
+                      1
+                    ]
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 14,
+                "explanation": "Попытка 2: attempts[0] = 2 → условие сбоя ложно, возвращается 'OK'.",
+                "vars": [
+                  {
+                    "name": "res",
+                    "value": "'OK'",
+                    "changed": true
+                  },
+                  {
+                    "name": "attempts",
+                    "ref": "0xC32"
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xC32",
+                    "type": "list",
+                    "label": "attempts",
+                    "items": [
+                      2
+                    ],
+                    "changedIndices": [
+                      0
+                    ]
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 16,
+                "explanation": "Клиент получил 'OK' со 2-й попытки, даже не заметив временный таймаут!",
+                "vars": [
+                  {
+                    "name": "res",
+                    "value": "'OK'"
+                  },
+                  {
+                    "name": "attempts",
+                    "ref": "0xC32"
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xC32",
+                    "type": "list",
+                    "label": "attempts",
+                    "items": [
+                      2
+                    ]
+                  }
+                ],
+                "stdout": [
+                  "OK 2"
+                ]
+              }
+            ]
+          },
+          "traps": [
+            {
+              "id": "trap-1",
+              "title": "Забыли return в wrapper — функция возвращает None",
+              "question": "Что выведет код и почему?",
+              "code": "def log(fn):\n    def wrapper():\n        fn()\n    return wrapper\n@log\ndef hi():\n    return 42\nprint(hi())",
+              "output": "None",
+              "explanation": "wrapper вызвал fn(), но не вернул его результат через return fn().",
+              "fixCode": "return fn()"
+            },
+            {
+              "id": "trap-2",
+              "title": "Без @functools.wraps(fn) теряется __name__ функции",
+              "question": "Что выведет код и почему?",
+              "code": "def dec(fn):\n    def wrap():\n        return fn()\n    return wrap\n@dec\ndef ask():\n    return 1\nprint(ask.__name__)",
+              "output": "wrap",
+              "explanation": "Имя ask теперь ссылается на объект wrap. Чтобы сохранить имя и документацию для FastAPI/логов, ставьте @functools.wraps(fn).",
+              "fixCode": "from functools import wraps\n@wraps(fn)\ndef wrap(): ..."
+            }
+          ]
+        },
+        {
+          "id": "eng-json-sqlite-store",
+          "title": "JSON и локальная БД sqlite3: сохраняем базу знаний RAG",
+          "subtitle": "Сериализация json.dumps + параметризованные SQL-запросы без инъекций",
+          "theory": {
+            "keyIdea": "sqlite3 встроен прямо в стандартную библиотеку Python и не требует отдельного сервера: в одной таблице можно хранить чанки, JSON-метаданные и эмбеддинги. Всегда подставляйте значения через (?, ?), а не f-строки!",
+            "sections": [
+              {
+                "heading": "Почему нельзя склеивать SQL через f-строки",
+                "text": "Если пользователь введёт в поиск строку со спецсимволами (SQL-инъекция), f-строка изменит структуру запроса. Передача кортежа параметров execute('... WHERE tag = ?', (tag,)) полностью исключает SQL-инъекции.",
+                "code": "conn = sqlite3.connect(':memory:')\ncur.execute('INSERT INTO chunks VALUES (?, ?)', (cid, json.dumps(meta)))"
+              }
+            ]
+          },
+          "debugger": {
+            "title": "Хранение и поиск чанков RAG в встроенной SQLite БД",
+            "code": [
+              "import json, sqlite3",
+              "conn = sqlite3.connect(':memory:')",
+              "conn.execute('CREATE TABLE chunks (id TEXT, text TEXT, meta TEXT)')",
+              "meta = json.dumps({'src': 'guide.md', 'page': 2}, ensure_ascii=False)",
+              "conn.execute('INSERT INTO chunks VALUES (?, ?, ?)', ('c1', 'dict O(1)', meta))",
+              "row = conn.execute('SELECT id, meta FROM chunks WHERE id = ?', ('c1',)).fetchone()",
+              "loaded = json.loads(row[1])",
+              "print(row[0], loaded['src'], loaded['page'])"
+            ],
+            "steps": [
+              {
+                "line": 3,
+                "explanation": "Открываем локальную SQLite БД в RAM (':memory:') и создаём таблицу chunks (id, text, meta).",
+                "vars": [
+                  {
+                    "name": "conn",
+                    "ref": "0xC40",
+                    "changed": true
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xC40",
+                    "type": "object",
+                    "className": "sqlite3.Connection",
+                    "label": "chunks_db",
+                    "attrs": [
+                      {
+                        "key": "table",
+                        "value": "'chunks (0 rows)'"
+                      }
+                    ],
+                    "changed": true
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 4,
+                "explanation": "Сериализуем словарь метаданных в JSON-строку с ensure_ascii=False (чтобы кириллица не превращалась в \\uXXXX).",
+                "vars": [
+                  {
+                    "name": "meta",
+                    "value": "'{\"src\": \"guide.md\", \"page\": 2}'",
+                    "changed": true
+                  },
+                  {
+                    "name": "conn",
+                    "ref": "0xC40"
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xC40",
+                    "type": "object",
+                    "className": "sqlite3.Connection",
+                    "label": "chunks_db",
+                    "attrs": [
+                      {
+                        "key": "table",
+                        "value": "'chunks (0 rows)'"
+                      }
+                    ]
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 5,
+                "explanation": "Вставляем чанк 'c1' безопасным параметризованным запросом (?, ?, ?) — в таблице появилась 1 запись.",
+                "vars": [
+                  {
+                    "name": "conn",
+                    "ref": "0xC40"
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xC40",
+                    "type": "object",
+                    "className": "sqlite3.Connection",
+                    "label": "chunks_db",
+                    "attrs": [
+                      {
+                        "key": "table",
+                        "value": "'chunks (1 row: c1)'"
+                      }
+                    ],
+                    "changedKeys": [
+                      "table"
+                    ]
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 7,
+                "explanation": "Читаем строку по id='c1' и десериализуем JSON обратно в Python-словарь loaded (0xC41).",
+                "vars": [
+                  {
+                    "name": "loaded",
+                    "ref": "0xC41",
+                    "changed": true
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xC41",
+                    "type": "dict",
+                    "label": "loaded",
+                    "entries": [
+                      {
+                        "key": "'src'",
+                        "value": "guide.md"
+                      },
+                      {
+                        "key": "'page'",
+                        "value": 2
+                      }
+                    ],
+                    "changed": true
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 8,
+                "explanation": "Выводим id и восстановленные метаданные источника: c1 guide.md 2.",
+                "vars": [
+                  {
+                    "name": "loaded",
+                    "ref": "0xC41"
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xC41",
+                    "type": "dict",
+                    "label": "loaded",
+                    "entries": [
+                      {
+                        "key": "'src'",
+                        "value": "guide.md"
+                      },
+                      {
+                        "key": "'page'",
+                        "value": 2
+                      }
+                    ]
+                  }
+                ],
+                "stdout": [
+                  "c1 guide.md 2"
+                ]
+              }
+            ]
+          },
+          "traps": [
+            {
+              "id": "trap-1",
+              "title": "В JSON ключи-числа превращаются в строки!",
+              "question": "Что выведет код и почему?",
+              "code": "import json\nd = json.loads(json.dumps({1: 'a'}))\nprint(1 in d, '1' in d)",
+              "output": "False True",
+              "explanation": "По стандарту JSON ключами объекта могут быть только строки — числовой ключ 1 при сериализации стал строкой '1'.",
+              "fixCode": "# Приводите ключи: {int(k): v for k, v in d.items()}"
+            },
+            {
+              "id": "trap-2",
+              "title": "Параметр execute(..., ('c1')) без запятой — это str, а не tuple!",
+              "question": "Что выведет код и почему?",
+              "code": "p = ('c1')\nprint(type(p).__name__, len(p))",
+              "output": "str 2",
+              "explanation": "Без запятой ('c1') — обычная строка длины 2, и sqlite3 воспримет её как 2 параметра ('c', '1') → ProgrammingError!",
+              "fixCode": "p = ('c1',)  # кортеж из 1 элемента"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Проект",
+      "title": "Проект — Свой ИИ-сервис от строки кода до RAG-агента",
+      "description": "Полная цепочка создания современного сервиса: схема API → RAG-БД → гибридный поиск → агент с Guardrails → кэш/Rate Limit → Eval и деплой.",
+      "lessons": [
+        {
+          "id": "proj-01-schema-config",
+          "title": "Этап 1. Контракт данных, валидация запроса и конфиг сервиса",
+          "subtitle": "Зачем любой современный сервис начинается со схемы (dataclass / Pydantic)",
+          "theory": {
+            "keyIdea": "Прежде чем писать ИИ-логику, зафиксируйте строгий контракт входа/выхода: нормализация строки, проверка пустого запроса, ограничение top_k и чтение настроек без захардкоженных ключей.",
+            "sections": [
+              {
+                "heading": "От словарей курса к контракту API",
+                "text": "В FastAPI запрос приходит как JSON-словарь. Валидатор (Pydantic или dataclass) проверяет его на границе сервиса: обрезает пробелы, ограничивает top_k диапазоном 1..5 и сразу отсекает некорректные запросы с ошибкой 422.",
+                "code": "from dataclasses import dataclass\n@dataclass\nclass AskReq:\n    user_id: str\n    query: str\n    top_k: int = 3"
+              }
+            ]
+          },
+          "debugger": {
+            "title": "Валидация входящего JSON-запроса к RAG-сервису",
+            "code": [
+              "def parse_request(raw):",
+              "    q = str(raw.get('query', '')).strip()",
+              "    if not q:",
+              "        raise ValueError('empty query')",
+              "    k = max(1, min(5, int(raw.get('top_k', 2))))",
+              "    return {'query': q, 'top_k': k}",
+              "payload = {'query': '  Что такое RAG?  ', 'top_k': 99}",
+              "req = parse_request(payload)",
+              "print(req)"
+            ],
+            "steps": [
+              {
+                "line": 7,
+                "explanation": "На вход API пришёл «грязный» JSON payload (0xB10): лишние пробелы и огромный top_k = 99.",
+                "vars": [
+                  {
+                    "name": "payload",
+                    "ref": "0xB10",
+                    "changed": true
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xB10",
+                    "type": "dict",
+                    "label": "payload",
+                    "entries": [
+                      {
+                        "key": "'query'",
+                        "value": "  Что такое RAG?  "
+                      },
+                      {
+                        "key": "'top_k'",
+                        "value": 99
+                      }
+                    ],
+                    "changed": true
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 2,
+                "explanation": "Безопасно читаем raw.get('query', '') и очищаем пробелы через .strip().",
+                "vars": [
+                  {
+                    "name": "q",
+                    "value": "'Что такое RAG?'",
+                    "changed": true
+                  },
+                  {
+                    "name": "payload",
+                    "ref": "0xB10"
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xB10",
+                    "type": "dict",
+                    "label": "payload",
+                    "entries": [
+                      {
+                        "key": "'query'",
+                        "value": "  Что такое RAG?  "
+                      },
+                      {
+                        "key": "'top_k'",
+                        "value": 99
+                      }
+                    ]
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 5,
+                "explanation": "Зажимаем top_k в безопасный коридор [1, 5]: 99 превращается в 5 — защита от переполнения контекста LLM!",
+                "vars": [
+                  {
+                    "name": "q",
+                    "value": "'Что такое RAG?'"
+                  },
+                  {
+                    "name": "k",
+                    "value": "5",
+                    "changed": true
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xB10",
+                    "type": "dict",
+                    "label": "payload",
+                    "entries": [
+                      {
+                        "key": "'query'",
+                        "value": "  Что такое RAG?  "
+                      },
+                      {
+                        "key": "'top_k'",
+                        "value": 99
+                      }
+                    ]
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 8,
+                "explanation": "Возвращаем новый чистый словарь req (0xB11), не мутируя исходный payload.",
+                "vars": [
+                  {
+                    "name": "req",
+                    "ref": "0xB11",
+                    "changed": true
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xB11",
+                    "type": "dict",
+                    "label": "req",
+                    "entries": [
+                      {
+                        "key": "'query'",
+                        "value": "Что такое RAG?"
+                      },
+                      {
+                        "key": "'top_k'",
+                        "value": 5
+                      }
+                    ],
+                    "changed": true
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 9,
+                "explanation": "Контракт соблюдён: {'query': 'Что такое RAG?', 'top_k': 5} можно безопасно передавать в RAG.",
+                "vars": [
+                  {
+                    "name": "req",
+                    "ref": "0xB11"
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xB11",
+                    "type": "dict",
+                    "label": "req",
+                    "entries": [
+                      {
+                        "key": "'query'",
+                        "value": "Что такое RAG?"
+                      },
+                      {
+                        "key": "'top_k'",
+                        "value": 5
+                      }
+                    ]
+                  }
+                ],
+                "stdout": [
+                  "{'query': 'Что такое RAG?', 'top_k': 5}"
+                ]
+              }
+            ]
+          },
+          "traps": [
+            {
+              "id": "trap-1",
+              "title": "raw.get('query', '') вернёт None, если в JSON явно пришло {'query': null}",
+              "question": "Что выведет код и почему?",
+              "code": "raw = {'query': None}\nprint(repr(raw.get('query', '')))",
+              "output": "None",
+              "explanation": "Ключ 'query' существует, поэтому default '' не используется! Пишите (raw.get('query') or '').strip().",
+              "fixCode": "q = (raw.get('query') or '').strip()"
+            },
+            {
+              "id": "trap-2",
+              "title": "Строка из одних пробелов '   ' считается True в if raw['query']:",
+              "question": "Что выведет код и почему?",
+              "code": "q = '   '\nprint(bool(q), bool(q.strip()))",
+              "output": "True False",
+              "explanation": "Непустая строка из пробелов истинна. Всегда вызывайте .strip() ДО проверки if not q.",
+              "fixCode": "q = q.strip()\nif not q: raise ValueError('empty')"
+            }
+          ]
+        },
+        {
+          "id": "proj-02-ingest-db",
+          "title": "Этап 2. Инжест базы знаний: документы → чанки → индекс",
+          "subtitle": "Превращаем сырые статьи в структурированное хранилище + обратный индекс",
+          "theory": {
+            "keyIdea": "Конвейер индексации (Ingestion) запускается офлайн или при загрузке файла: режет тексты окном с перекрытием, привязывает источник (source) к каждому чанку и строит обратный индекс word → chunk_ids.",
+            "sections": [
+              {
+                "heading": "Почему индекс и хранилище разделены",
+                "text": "В таблице store (dict/SQLite) лежат полные тексты и метаданные чанков по id, а в inv_index (dict → set) — только слова и ссылки на id. При поиске мы мгновенно находим нужные id за O(1) и подтягиваем текст только для топ-K."
+              }
+            ]
+          },
+          "debugger": {
+            "title": "Индексация 2 документов в локальную RAG-базу",
+            "code": [
+              "docs = [('faq.md', 'dict hash o1 fast'), ('rag.md', 'rag uses chunk index')]",
+              "store = {}",
+              "index = {}",
+              "cid = 0",
+              "for src, text in docs:",
+              "    words = text.split()",
+              "    for i in range(0, len(words), 2):",
+              "        cid += 1",
+              "        key = f'c{cid}'",
+              "        chunk = words[i:i + 3]",
+              "        store[key] = {'src': src, 'text': ' '.join(chunk)}",
+              "        for w in set(chunk):",
+              "            index.setdefault(w, []).append(key)",
+              "print(len(store), index['rag'])"
+            ],
+            "steps": [
+              {
+                "line": 4,
+                "explanation": "Инициализируем хранилище чанков store (0xB20), обратный индекс index (0xB21) и счётчик cid = 0.",
+                "vars": [
+                  {
+                    "name": "cid",
+                    "value": "0",
+                    "changed": true
+                  },
+                  {
+                    "name": "store",
+                    "ref": "0xB20",
+                    "changed": true
+                  },
+                  {
+                    "name": "index",
+                    "ref": "0xB21",
+                    "changed": true
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xB20",
+                    "type": "dict",
+                    "label": "store",
+                    "entries": [],
+                    "changed": true
+                  },
+                  {
+                    "id": "0xB21",
+                    "type": "dict",
+                    "label": "index",
+                    "entries": [],
+                    "changed": true
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 11,
+                "explanation": "faq.md, i=0: чанк c1 = 'dict hash o1' (3 слова, шаг 2 → перекрытие 1 слово). Кладём в store['c1'].",
+                "vars": [
+                  {
+                    "name": "key",
+                    "value": "'c1'",
+                    "changed": true
+                  },
+                  {
+                    "name": "i",
+                    "value": "0",
+                    "kind": "index",
+                    "changed": true
+                  },
+                  {
+                    "name": "store",
+                    "ref": "0xB20"
+                  },
+                  {
+                    "name": "index",
+                    "ref": "0xB21"
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xB20",
+                    "type": "dict",
+                    "label": "store",
+                    "entries": [
+                      {
+                        "key": "'c1'",
+                        "value": "faq.md: dict hash o1"
+                      }
+                    ],
+                    "changedKeys": [
+                      "'c1'"
+                    ]
+                  },
+                  {
+                    "id": "0xB21",
+                    "type": "dict",
+                    "label": "index",
+                    "entries": [
+                      {
+                        "key": "'dict'",
+                        "value": "['c1']"
+                      },
+                      {
+                        "key": "'hash'",
+                        "value": "['c1']"
+                      },
+                      {
+                        "key": "'o1'",
+                        "value": "['c1']"
+                      }
+                    ],
+                    "changed": true
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 11,
+                "explanation": "faq.md, i=2: чанк c2 = 'o1 fast' (слово 'o1' попало в оба чанка из-за перекрытия!).",
+                "vars": [
+                  {
+                    "name": "key",
+                    "value": "'c2'",
+                    "changed": true
+                  },
+                  {
+                    "name": "i",
+                    "value": "2",
+                    "kind": "index",
+                    "changed": true
+                  },
+                  {
+                    "name": "store",
+                    "ref": "0xB20"
+                  },
+                  {
+                    "name": "index",
+                    "ref": "0xB21"
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xB20",
+                    "type": "dict",
+                    "label": "store",
+                    "entries": [
+                      {
+                        "key": "'c1'",
+                        "value": "faq.md: dict hash o1"
+                      },
+                      {
+                        "key": "'c2'",
+                        "value": "faq.md: o1 fast"
+                      }
+                    ],
+                    "changedKeys": [
+                      "'c2'"
+                    ]
+                  },
+                  {
+                    "id": "0xB21",
+                    "type": "dict",
+                    "label": "index",
+                    "entries": [
+                      {
+                        "key": "'o1'",
+                        "value": "['c1', 'c2']"
+                      },
+                      {
+                        "key": "'fast'",
+                        "value": "['c2']"
+                      }
+                    ],
+                    "changedKeys": [
+                      "'o1'",
+                      "'fast'"
+                    ]
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 13,
+                "explanation": "rag.md даёт ещё 2 чанка (c3='rag uses chunk', c4='chunk index'). В index['rag'] записан ['c3'].",
+                "vars": [
+                  {
+                    "name": "cid",
+                    "value": "4",
+                    "changed": true
+                  },
+                  {
+                    "name": "store",
+                    "ref": "0xB20"
+                  },
+                  {
+                    "name": "index",
+                    "ref": "0xB21"
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xB20",
+                    "type": "dict",
+                    "label": "store",
+                    "entries": [
+                      {
+                        "key": "'c1'",
+                        "value": "faq.md"
+                      },
+                      {
+                        "key": "'c2'",
+                        "value": "faq.md"
+                      },
+                      {
+                        "key": "'c3'",
+                        "value": "rag.md"
+                      },
+                      {
+                        "key": "'c4'",
+                        "value": "rag.md"
+                      }
+                    ],
+                    "changedKeys": [
+                      "'c3'",
+                      "'c4'"
+                    ]
+                  },
+                  {
+                    "id": "0xB21",
+                    "type": "dict",
+                    "label": "index",
+                    "entries": [
+                      {
+                        "key": "'rag'",
+                        "value": "['c3']"
+                      },
+                      {
+                        "key": "'chunk'",
+                        "value": "['c3', 'c4']"
+                      },
+                      {
+                        "key": "'index'",
+                        "value": "['c4']"
+                      }
+                    ],
+                    "changedKeys": [
+                      "'rag'",
+                      "'chunk'"
+                    ]
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 14,
+                "explanation": "База готова: 4 чанка в store, а запрос по слову 'rag' за O(1) находит ['c3']!",
+                "vars": [
+                  {
+                    "name": "store",
+                    "ref": "0xB20"
+                  },
+                  {
+                    "name": "index",
+                    "ref": "0xB21"
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xB20",
+                    "type": "dict",
+                    "label": "store",
+                    "entries": [
+                      {
+                        "key": "'c1'",
+                        "value": "faq.md"
+                      },
+                      {
+                        "key": "'c2'",
+                        "value": "faq.md"
+                      },
+                      {
+                        "key": "'c3'",
+                        "value": "rag.md"
+                      },
+                      {
+                        "key": "'c4'",
+                        "value": "rag.md"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "0xB21",
+                    "type": "dict",
+                    "label": "index",
+                    "entries": [
+                      {
+                        "key": "'rag'",
+                        "value": "['c3']"
+                      },
+                      {
+                        "key": "'chunk'",
+                        "value": "['c3', 'c4']"
+                      }
+                    ]
+                  }
+                ],
+                "stdout": [
+                  "4 ['c3']"
+                ]
+              }
+            ]
+          },
+          "traps": [
+            {
+              "id": "trap-1",
+              "title": "Общий словарь метаданных meta для всех чанков документа",
+              "question": "Что выведет код и почему?",
+              "code": "meta = {'src': 'a.md'}\nchunks = []\nfor p in [1, 2]:\n    meta['page'] = p\n    chunks.append(meta)\nprint(chunks[0]['page'])",
+              "output": "2",
+              "explanation": "В chunks дважды положили ссылку на один dict meta, поэтому page=2 перезаписал первый чанк!",
+              "fixCode": "chunks.append({**meta, 'page': p})"
+            },
+            {
+              "id": "trap-2",
+              "title": "Забыли нижний регистр при индексации — 'RAG' != 'rag'",
+              "question": "Что выведет код и почему?",
+              "code": "idx = {'RAG': ['c1']}\nprint(idx.get('rag', []))",
+              "output": "[]",
+              "explanation": "Ключи словаря чувствительны к регистру. Нормализуйте текст .lower() и при индексации, и при поиске.",
+              "fixCode": "w = w.lower()"
+            }
+          ]
+        },
+        {
+          "id": "proj-03-hybrid-retriever",
+          "title": "Этап 3. Поисковый движок: матрица векторов + гибридный ранг",
+          "subtitle": "Соединяем матрицы (2D-сетка), косинус и лексику в класс HybridRetriever",
+          "theory": {
+            "keyIdea": "В реальном RAG-сервисе поиск оформляют как класс HybridRetriever: он хранит матрицу эмбеддингов (N×D) и лексический индекс, вычисляет гибридный скор и возвращает строго Top-K чанков с оценками.",
+            "sections": [
+              {
+                "heading": "Как здесь сходятся все знания курса",
+                "text": "Вложенный список 2D-матрицы хранит векторы чанков, zip() считает скалярное произведение, dict копит баллы, а sorted(..., key=lambda x: -x[1]) выбирает победителей!"
+              }
+            ]
+          },
+          "debugger": {
+            "title": "Гибридный поиск по матрице эмбеддингов 2 × 2 (2D-сетка)",
+            "code": [
+              "vecs = [[0.9, 0.1], [0.2, 0.9]]",
+              "kw_hit = [1, 0]",
+              "q_vec = [0.8, 0.2]",
+              "scores = []",
+              "for i in range(len(vecs)):",
+              "    dot = sum(a * b for a, b in zip(q_vec, vecs[i]))",
+              "    hybrid = round(0.7 * dot + 0.3 * kw_hit[i], 3)",
+              "    scores.append((i, hybrid))",
+              "scores.sort(key=lambda p: -p[1])",
+              "print(scores)"
+            ],
+            "steps": [
+              {
+                "line": 4,
+                "explanation": "Матрица vecs (0xB30 → 2 строки 0xB31, 0xB32) хранит эмбеддинги 2 чанков. Переключите «2D-сетка», чтобы видеть её как таблицу!",
+                "vars": [
+                  {
+                    "name": "vecs",
+                    "ref": "0xB30",
+                    "changed": true
+                  },
+                  {
+                    "name": "scores",
+                    "ref": "0xB33",
+                    "changed": true
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xB30",
+                    "type": "list",
+                    "label": "vecs",
+                    "items": [
+                      {
+                        "ref": "0xB31"
+                      },
+                      {
+                        "ref": "0xB32"
+                      }
+                    ],
+                    "changed": true
+                  },
+                  {
+                    "id": "0xB31",
+                    "type": "list",
+                    "label": "чанк 0",
+                    "items": [
+                      0.9,
+                      0.1
+                    ],
+                    "changed": true
+                  },
+                  {
+                    "id": "0xB32",
+                    "type": "list",
+                    "label": "чанк 1",
+                    "items": [
+                      0.2,
+                      0.9
+                    ],
+                    "changed": true
+                  },
+                  {
+                    "id": "0xB33",
+                    "type": "list",
+                    "label": "scores",
+                    "items": [],
+                    "changed": true
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 8,
+                "explanation": "i = 0: dot = 0.8*0.9 + 0.2*0.1 = 0.74, плюс совпадение по слову (kw_hit=1) → hybrid = 0.818.",
+                "vars": [
+                  {
+                    "name": "i",
+                    "value": "0",
+                    "kind": "index",
+                    "changed": true
+                  },
+                  {
+                    "name": "hybrid",
+                    "value": "0.818",
+                    "changed": true
+                  },
+                  {
+                    "name": "vecs",
+                    "ref": "0xB30"
+                  },
+                  {
+                    "name": "scores",
+                    "ref": "0xB33"
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xB30",
+                    "type": "list",
+                    "label": "vecs",
+                    "items": [
+                      {
+                        "ref": "0xB31"
+                      },
+                      {
+                        "ref": "0xB32"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "0xB31",
+                    "type": "list",
+                    "label": "чанк 0",
+                    "items": [
+                      0.9,
+                      0.1
+                    ],
+                    "activeIndex": 0
+                  },
+                  {
+                    "id": "0xB32",
+                    "type": "list",
+                    "label": "чанк 1",
+                    "items": [
+                      0.2,
+                      0.9
+                    ]
+                  },
+                  {
+                    "id": "0xB33",
+                    "type": "list",
+                    "label": "scores",
+                    "items": [
+                      "(0, 0.818)"
+                    ],
+                    "changedIndices": [
+                      0
+                    ]
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 8,
+                "explanation": "i = 1: dot = 0.8*0.2 + 0.2*0.9 = 0.34, ключевых слов нет → hybrid = 0.238.",
+                "vars": [
+                  {
+                    "name": "i",
+                    "value": "1",
+                    "kind": "index",
+                    "changed": true
+                  },
+                  {
+                    "name": "hybrid",
+                    "value": "0.238",
+                    "changed": true
+                  },
+                  {
+                    "name": "vecs",
+                    "ref": "0xB30"
+                  },
+                  {
+                    "name": "scores",
+                    "ref": "0xB33"
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xB30",
+                    "type": "list",
+                    "label": "vecs",
+                    "items": [
+                      {
+                        "ref": "0xB31"
+                      },
+                      {
+                        "ref": "0xB32"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "0xB31",
+                    "type": "list",
+                    "label": "чанк 0",
+                    "items": [
+                      0.9,
+                      0.1
+                    ]
+                  },
+                  {
+                    "id": "0xB32",
+                    "type": "list",
+                    "label": "чанк 1",
+                    "items": [
+                      0.2,
+                      0.9
+                    ],
+                    "activeIndex": 0
+                  },
+                  {
+                    "id": "0xB33",
+                    "type": "list",
+                    "label": "scores",
+                    "items": [
+                      "(0, 0.818)",
+                      "(1, 0.238)"
+                    ],
+                    "changedIndices": [
+                      1
+                    ]
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 10,
+                "explanation": "Сортируем по убыванию -p[1]: уверенно побеждает чанк 0 (0.818 против 0.238).",
+                "vars": [
+                  {
+                    "name": "scores",
+                    "ref": "0xB33"
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xB30",
+                    "type": "list",
+                    "label": "vecs",
+                    "items": [
+                      {
+                        "ref": "0xB31"
+                      },
+                      {
+                        "ref": "0xB32"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "0xB31",
+                    "type": "list",
+                    "label": "чанк 0",
+                    "items": [
+                      0.9,
+                      0.1
+                    ]
+                  },
+                  {
+                    "id": "0xB32",
+                    "type": "list",
+                    "label": "чанк 1",
+                    "items": [
+                      0.2,
+                      0.9
+                    ]
+                  },
+                  {
+                    "id": "0xB33",
+                    "type": "list",
+                    "label": "scores",
+                    "items": [
+                      "(0, 0.818)",
+                      "(1, 0.238)"
+                    ]
+                  }
+                ],
+                "stdout": [
+                  "[(0, 0.818), (1, 0.238)]"
+                ]
+              }
+            ]
+          },
+          "traps": [
+            {
+              "id": "trap-1",
+              "title": "zip() молча обрезает векторы разной размерности",
+              "question": "Что выведет код и почему?",
+              "code": "a = [1, 2, 3]\nb = [10, 20]\nprint(sum(x * y for x, y in zip(a, b)))",
+              "output": "50",
+              "explanation": "zip() остановился на длине 2, потеряв 3-ю координату! В Python 3.10+ используйте zip(a, b, strict=True), чтобы сразу поймать несовпадение размерностей эмбеддингов.",
+              "fixCode": "zip(a, b, strict=True)"
+            },
+            {
+              "id": "trap-2",
+              "title": "scores.sort() возвращает None!",
+              "question": "Что выведет код и почему?",
+              "code": "s = [(0, 0.2), (1, 0.9)]\ntop = s.sort(key=lambda p: -p[1])\nprint(top)",
+              "output": "None",
+              "explanation": "list.sort() сортирует список на месте и возвращает None. Для нового списка используйте sorted().",
+              "fixCode": "top = sorted(s, key=lambda p: -p[1])"
+            }
+          ]
+        },
+        {
+          "id": "proj-04-agent-orchestrator",
+          "title": "Этап 4. Оркестратор ИИ-агента: RAG + Tools + Guardrails",
+          "subtitle": "Собираем единый класс RagAgent: безопасность → поиск → инструмент → ответ с цитатой",
+          "theory": {
+            "keyIdea": "Оркестратор связывает всё в один управляемый конвейер: 1) Guardrail режет инъекции; 2) роутер решает — нужен инструмент (calc/db) или база знаний RAG; 3) ответ всегда сопровождается источником и пишется в память сессии.",
+            "sections": [
+              {
+                "heading": "Почему агент — это обычный ООП-класс с чётким состоянием",
+                "text": "Внутри self хранятся ссылки на kb (база знаний), tools (белый словарь инструментов) и history (история диалога). Никакой магии — только чистая архитектура, которую легко тестировать и отлаживать."
+              }
+            ]
+          },
+          "debugger": {
+            "title": "Работа класса RagAgent на 2 запросах (инструмент и RAG)",
+            "code": [
+              "class RagAgent:",
+              "    def __init__(self, kb, tools):",
+              "        self.kb = kb",
+              "        self.tools = tools",
+              "        self.history = []",
+              "    def ask(self, query):",
+              "        if 'delete' in query:",
+              "            return 'BLOCKED'",
+              "        if query.startswith('calc:'):",
+              "            a, b = map(int, query[5:].split('*'))",
+              "            ans = str(self.tools['mul'](a, b))",
+              "        else:",
+              "            ans = self.kb.get(query, 'Нет данных')",
+              "        self.history.append((query, ans))",
+              "        return ans",
+              "agent = RagAgent({'rag': 'Поиск + LLM [d1]'}, {'mul': lambda x, y: x * y})",
+              "print(agent.ask('calc:3*990'))",
+              "print(agent.ask('rag'), len(agent.history))"
+            ],
+            "steps": [
+              {
+                "line": 16,
+                "explanation": "Создаём экземпляр agent (0xB40): self.kb (0xB41), self.tools (0xB42) и пустой список self.history (0xB43).",
+                "vars": [
+                  {
+                    "name": "agent",
+                    "ref": "0xB40",
+                    "changed": true
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xB40",
+                    "type": "object",
+                    "className": "RagAgent",
+                    "label": "agent",
+                    "attrs": [
+                      {
+                        "key": "kb",
+                        "ref": "0xB41"
+                      },
+                      {
+                        "key": "tools",
+                        "ref": "0xB42"
+                      },
+                      {
+                        "key": "history",
+                        "ref": "0xB43"
+                      }
+                    ],
+                    "changed": true
+                  },
+                  {
+                    "id": "0xB41",
+                    "type": "dict",
+                    "label": "kb",
+                    "entries": [
+                      {
+                        "key": "'rag'",
+                        "value": "Поиск + LLM [d1]"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "0xB42",
+                    "type": "dict",
+                    "label": "tools",
+                    "entries": [
+                      {
+                        "key": "'mul'",
+                        "value": "<lambda>"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "0xB43",
+                    "type": "list",
+                    "label": "history",
+                    "items": []
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 11,
+                "explanation": "Запрос 'calc:3*990': Guardrail пройден, роутер вызывает self.tools['mul'](3, 990) → '2970' (точный расчёт без галлюцинаций LLM!).",
+                "vars": [
+                  {
+                    "name": "query",
+                    "value": "'calc:3*990'",
+                    "changed": true
+                  },
+                  {
+                    "name": "ans",
+                    "value": "'2970'",
+                    "changed": true
+                  },
+                  {
+                    "name": "agent",
+                    "ref": "0xB40"
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xB40",
+                    "type": "object",
+                    "className": "RagAgent",
+                    "label": "agent",
+                    "attrs": [
+                      {
+                        "key": "kb",
+                        "ref": "0xB41"
+                      },
+                      {
+                        "key": "tools",
+                        "ref": "0xB42"
+                      },
+                      {
+                        "key": "history",
+                        "ref": "0xB43"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "0xB41",
+                    "type": "dict",
+                    "label": "kb",
+                    "entries": [
+                      {
+                        "key": "'rag'",
+                        "value": "Поиск + LLM [d1]"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "0xB42",
+                    "type": "dict",
+                    "label": "tools",
+                    "entries": [
+                      {
+                        "key": "'mul'",
+                        "value": "<lambda>"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "0xB43",
+                    "type": "list",
+                    "label": "history",
+                    "items": []
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 17,
+                "explanation": "Сохраняем пару в history (0xB43) и печатаем 2970.",
+                "vars": [
+                  {
+                    "name": "agent",
+                    "ref": "0xB40"
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xB40",
+                    "type": "object",
+                    "className": "RagAgent",
+                    "label": "agent",
+                    "attrs": [
+                      {
+                        "key": "kb",
+                        "ref": "0xB41"
+                      },
+                      {
+                        "key": "tools",
+                        "ref": "0xB42"
+                      },
+                      {
+                        "key": "history",
+                        "ref": "0xB43"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "0xB41",
+                    "type": "dict",
+                    "label": "kb",
+                    "entries": [
+                      {
+                        "key": "'rag'",
+                        "value": "Поиск + LLM [d1]"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "0xB42",
+                    "type": "dict",
+                    "label": "tools",
+                    "entries": [
+                      {
+                        "key": "'mul'",
+                        "value": "<lambda>"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "0xB43",
+                    "type": "list",
+                    "label": "history",
+                    "items": [
+                      "('calc:3*990', '2970')"
+                    ],
+                    "changedIndices": [
+                      0
+                    ]
+                  }
+                ],
+                "stdout": [
+                  "2970"
+                ]
+              },
+              {
+                "line": 13,
+                "explanation": "Запрос 'rag': инструмент не нужен → агент достаёт ответ со ссылкой [d1] из self.kb.",
+                "vars": [
+                  {
+                    "name": "query",
+                    "value": "'rag'",
+                    "changed": true
+                  },
+                  {
+                    "name": "ans",
+                    "value": "'Поиск + LLM [d1]'",
+                    "changed": true
+                  },
+                  {
+                    "name": "agent",
+                    "ref": "0xB40"
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xB40",
+                    "type": "object",
+                    "className": "RagAgent",
+                    "label": "agent",
+                    "attrs": [
+                      {
+                        "key": "kb",
+                        "ref": "0xB41"
+                      },
+                      {
+                        "key": "tools",
+                        "ref": "0xB42"
+                      },
+                      {
+                        "key": "history",
+                        "ref": "0xB43"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "0xB41",
+                    "type": "dict",
+                    "label": "kb",
+                    "entries": [
+                      {
+                        "key": "'rag'",
+                        "value": "Поиск + LLM [d1]"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "0xB42",
+                    "type": "dict",
+                    "label": "tools",
+                    "entries": [
+                      {
+                        "key": "'mul'",
+                        "value": "<lambda>"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "0xB43",
+                    "type": "list",
+                    "label": "history",
+                    "items": [
+                      "('calc:3*990', '2970')"
+                    ]
+                  }
+                ],
+                "stdout": [
+                  "2970"
+                ]
+              },
+              {
+                "line": 18,
+                "explanation": "Ответ записан в history (длина 2) и возвращён пользователю: 'Поиск + LLM [d1] 2'.",
+                "vars": [
+                  {
+                    "name": "agent",
+                    "ref": "0xB40"
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xB40",
+                    "type": "object",
+                    "className": "RagAgent",
+                    "label": "agent",
+                    "attrs": [
+                      {
+                        "key": "kb",
+                        "ref": "0xB41"
+                      },
+                      {
+                        "key": "tools",
+                        "ref": "0xB42"
+                      },
+                      {
+                        "key": "history",
+                        "ref": "0xB43"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "0xB41",
+                    "type": "dict",
+                    "label": "kb",
+                    "entries": [
+                      {
+                        "key": "'rag'",
+                        "value": "Поиск + LLM [d1]"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "0xB42",
+                    "type": "dict",
+                    "label": "tools",
+                    "entries": [
+                      {
+                        "key": "'mul'",
+                        "value": "<lambda>"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "0xB43",
+                    "type": "list",
+                    "label": "history",
+                    "items": [
+                      "('calc:3*990', '2970')",
+                      "('rag', 'Поиск + LLM [d1]')"
+                    ],
+                    "changedIndices": [
+                      1
+                    ]
+                  }
+                ],
+                "stdout": [
+                  "2970",
+                  "Поиск + LLM [d1] 2"
+                ]
+              }
+            ]
+          },
+          "traps": [
+            {
+              "id": "trap-1",
+              "title": "history = [] на уровне класса смешивает диалоги разных пользователей!",
+              "question": "Что выведет код и почему?",
+              "code": "class Bot:\n    history = []\na, b = Bot(), Bot()\na.history.append('secret')\nprint(b.history)",
+              "output": "['secret']",
+              "explanation": "Атрибут класса общий для всех сессий — чужая переписка утечёт другому пользователю! Всегда создавайте self.history = [] в __init__.",
+              "fixCode": "def __init__(self):\n    self.history = []"
+            },
+            {
+              "id": "trap-2",
+              "title": "Проверка 'delete' in query без .lower() пропускает 'DELETE'",
+              "question": "Что выведет код и почему?",
+              "code": "q = 'DELETE all'\nprint('delete' in q, 'delete' in q.lower())",
+              "output": "False True",
+              "explanation": "Злоумышленник легко обойдёт наивный регистрозависимый фильтр. Всегда нормализуйте строку через .lower().",
+              "fixCode": "if 'delete' in query.lower():"
+            }
+          ]
+        },
+        {
+          "id": "proj-05-api-cache-resilience",
+          "title": "Этап 5. Веб-API сервиса: Rate Limit, LRU-кэш и HTTP-ответ",
+          "subtitle": "Защищаем кошелёк от спама и ускоряем повторные вопросы с 2 сек до 1 мс",
+          "theory": {
+            "keyIdea": "Перед дорогим вызовом LLM веб-сервер (FastAPI) проверяет 2 вещи в dict: 1) не превышен ли лимит запросов пользователя (HTTP 429); 2) нет ли готового ответа в кэше (cache HIT — 0 токенов!).",
+            "sections": [
+              {
+                "heading": "Зачем кэшировать ответы в RAG-сервисе",
+                "text": "В реальных проектах 20–40% вопросов пользователей повторяются (например, «как сбросить пароль»). Попадание в словарь cache экономит деньги на API-токенах и отвечает мгновенно."
+              }
+            ]
+          },
+          "debugger": {
+            "title": "Обработка 3 запросов через Rate Limiter (лимит 2) и кэш",
+            "code": [
+              "cache = {}",
+              "quota = {}",
+              "def handle_post(user, q):",
+              "    if quota.get(user, 0) >= 2:",
+              "        return (429, 'rate_limit')",
+              "    quota[user] = quota.get(user, 0) + 1",
+              "    if q in cache:",
+              "        return (200, 'HIT:' + cache[q])",
+              "    cache[q] = 'ans_' + q",
+              "    return (200, 'MISS:' + cache[q])",
+              "print(handle_post('u1', 'rag'))",
+              "print(handle_post('u1', 'rag'))",
+              "print(handle_post('u1', 'ai'))"
+            ],
+            "steps": [
+              {
+                "line": 2,
+                "explanation": "Сервер стартует с двумя словарями в памяти: cache (0xB50) и счётчиком квот quota (0xB51).",
+                "vars": [
+                  {
+                    "name": "cache",
+                    "ref": "0xB50",
+                    "changed": true
+                  },
+                  {
+                    "name": "quota",
+                    "ref": "0xB51",
+                    "changed": true
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xB50",
+                    "type": "dict",
+                    "label": "cache",
+                    "entries": [],
+                    "changed": true
+                  },
+                  {
+                    "id": "0xB51",
+                    "type": "dict",
+                    "label": "quota",
+                    "entries": [],
+                    "changed": true
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 11,
+                "explanation": "Запрос 1 ('u1', 'rag'): квота 0 < 2 → увеличиваем до 1; в кэше пусто (MISS) → вызываем агента и кэшируем 'ans_rag'.",
+                "vars": [
+                  {
+                    "name": "user",
+                    "value": "'u1'",
+                    "changed": true
+                  },
+                  {
+                    "name": "q",
+                    "value": "'rag'",
+                    "changed": true
+                  },
+                  {
+                    "name": "cache",
+                    "ref": "0xB50"
+                  },
+                  {
+                    "name": "quota",
+                    "ref": "0xB51"
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xB50",
+                    "type": "dict",
+                    "label": "cache",
+                    "entries": [
+                      {
+                        "key": "'rag'",
+                        "value": "ans_rag"
+                      }
+                    ],
+                    "changedKeys": [
+                      "'rag'"
+                    ]
+                  },
+                  {
+                    "id": "0xB51",
+                    "type": "dict",
+                    "label": "quota",
+                    "entries": [
+                      {
+                        "key": "'u1'",
+                        "value": 1
+                      }
+                    ],
+                    "changedKeys": [
+                      "'u1'"
+                    ]
+                  }
+                ],
+                "stdout": [
+                  "(200, 'MISS:ans_rag')"
+                ]
+              },
+              {
+                "line": 12,
+                "explanation": "Запрос 2 ('u1', 'rag'): квота 1 → 2; ключ 'rag' УЖЕ в cache (HIT)! Отвечаем мгновенно за 0 токенов!",
+                "vars": [
+                  {
+                    "name": "user",
+                    "value": "'u1'"
+                  },
+                  {
+                    "name": "q",
+                    "value": "'rag'"
+                  },
+                  {
+                    "name": "cache",
+                    "ref": "0xB50"
+                  },
+                  {
+                    "name": "quota",
+                    "ref": "0xB51"
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xB50",
+                    "type": "dict",
+                    "label": "cache",
+                    "entries": [
+                      {
+                        "key": "'rag'",
+                        "value": "ans_rag"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "0xB51",
+                    "type": "dict",
+                    "label": "quota",
+                    "entries": [
+                      {
+                        "key": "'u1'",
+                        "value": 2
+                      }
+                    ],
+                    "changedKeys": [
+                      "'u1'"
+                    ]
+                  }
+                ],
+                "stdout": [
+                  "(200, 'MISS:ans_rag')",
+                  "(200, 'HIT:ans_rag')"
+                ]
+              },
+              {
+                "line": 13,
+                "explanation": "Запрос 3 ('u1', 'ai'): quota['u1'] == 2 >= 2 → срабатывает Rate Limiter (HTTP 429), защита от перерасхода!",
+                "vars": [
+                  {
+                    "name": "user",
+                    "value": "'u1'"
+                  },
+                  {
+                    "name": "q",
+                    "value": "'ai'",
+                    "changed": true
+                  },
+                  {
+                    "name": "cache",
+                    "ref": "0xB50"
+                  },
+                  {
+                    "name": "quota",
+                    "ref": "0xB51"
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xB50",
+                    "type": "dict",
+                    "label": "cache",
+                    "entries": [
+                      {
+                        "key": "'rag'",
+                        "value": "ans_rag"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "0xB51",
+                    "type": "dict",
+                    "label": "quota",
+                    "entries": [
+                      {
+                        "key": "'u1'",
+                        "value": 2
+                      }
+                    ]
+                  }
+                ],
+                "stdout": [
+                  "(200, 'MISS:ans_rag')",
+                  "(200, 'HIT:ans_rag')",
+                  "(429, 'rate_limit')"
+                ]
+              }
+            ]
+          },
+          "traps": [
+            {
+              "id": "trap-1",
+              "title": "Кэш без лимита размера вызывает утечку памяти (OOM)",
+              "question": "Что выведет код и почему?",
+              "code": "cache = {}\nfor i in range(1000):\n    cache[f'q{i}'] = 'x'\nprint(len(cache))",
+              "output": "1000",
+              "explanation": "Обычный dict растёт бесконечно. В проде ограничивайте размер (LRU на dict или Redis с TTL).",
+              "fixCode": "if len(cache) >= 500: del cache[next(iter(cache))]"
+            },
+            {
+              "id": "trap-2",
+              "title": "Кэш только по тексту вопроса без учёта прав пользователя",
+              "question": "Что выведет код и почему?",
+              "code": "cache = {'salary': 'admin_only_data'}\nprint(cache.get('salary'))",
+              "output": "admin_only_data",
+              "explanation": "Если документы имеют разный доступ, ключ кэша обязан быть кортежем (role, query)!",
+              "fixCode": "key = (user_role, query)"
+            }
+          ]
+        },
+        {
+          "id": "proj-06-eval-deploy",
+          "title": "Этап 6. Оценка качества (RAG Eval), бюджет токенов и деплой",
+          "subtitle": "Как доказать цифрами (Recall@K и цитирование), что ваш ИИ-сервис работает надёжно",
+          "theory": {
+            "keyIdea": "«На глаз вроде работает» в ИИ-сервисах не годится: создайте мини-датасет из 10–30 эталонных пар (вопрос → ожидаемый doc_id) и автоматически считайте Recall@K + долю ответов со ссылками перед каждым деплоем.",
+            "sections": [
+              {
+                "heading": "Минимальный чек-лист перед запуском в прод",
+                "text": "1) Eval-скрипт на Python (Recall@K ≥ 0.85). 2) Подсчёт стоимости токенов через Decimal. 3) Логирование latency и ошибок. 4) Упаковка в Dockerfile + секреты только в переменных окружения (.env)."
+              }
+            ]
+          },
+          "debugger": {
+            "title": "Авто-оценка качества поиска (Recall@2) перед деплоем",
+            "code": [
+              "eval_set = [('dict', 'd1'), ('rag', 'd3'), ('agent', 'd5')]",
+              "retrieved = {'dict': ['d1', 'd2'], 'rag': ['d2', 'd3'], 'agent': ['d1', 'd2']}",
+              "hits = 0",
+              "for q, expected in eval_set:",
+              "    if expected in retrieved.get(q, []):",
+              "        hits += 1",
+              "recall = round(hits / len(eval_set), 2)",
+              "ready = recall >= 0.65",
+              "print(f'Recall@2={recall} ready={ready}')"
+            ],
+            "steps": [
+              {
+                "line": 3,
+                "explanation": "Загружаем эталонный набор eval_set (3 вопроса), фактическую выдачу retrieved (0xB60) и счётчик hits = 0.",
+                "vars": [
+                  {
+                    "name": "hits",
+                    "value": "0",
+                    "changed": true
+                  },
+                  {
+                    "name": "retrieved",
+                    "ref": "0xB60",
+                    "changed": true
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xB60",
+                    "type": "dict",
+                    "label": "retrieved",
+                    "entries": [
+                      {
+                        "key": "'dict'",
+                        "value": "['d1', 'd2']"
+                      },
+                      {
+                        "key": "'rag'",
+                        "value": "['d2', 'd3']"
+                      },
+                      {
+                        "key": "'agent'",
+                        "value": "['d1', 'd2']"
+                      }
+                    ],
+                    "changed": true
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 6,
+                "explanation": "q='dict', expected='d1': 'd1' есть в ['d1', 'd2'] → попадание! hits = 1.",
+                "vars": [
+                  {
+                    "name": "q",
+                    "value": "'dict'",
+                    "changed": true
+                  },
+                  {
+                    "name": "expected",
+                    "value": "'d1'",
+                    "changed": true
+                  },
+                  {
+                    "name": "hits",
+                    "value": "1",
+                    "changed": true
+                  },
+                  {
+                    "name": "retrieved",
+                    "ref": "0xB60"
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xB60",
+                    "type": "dict",
+                    "label": "retrieved",
+                    "entries": [
+                      {
+                        "key": "'dict'",
+                        "value": "['d1', 'd2']"
+                      },
+                      {
+                        "key": "'rag'",
+                        "value": "['d2', 'd3']"
+                      },
+                      {
+                        "key": "'agent'",
+                        "value": "['d1', 'd2']"
+                      }
+                    ]
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 6,
+                "explanation": "q='rag', expected='d3': 'd3' найден на 2-м месте → попадание! hits = 2.",
+                "vars": [
+                  {
+                    "name": "q",
+                    "value": "'rag'",
+                    "changed": true
+                  },
+                  {
+                    "name": "expected",
+                    "value": "'d3'",
+                    "changed": true
+                  },
+                  {
+                    "name": "hits",
+                    "value": "2",
+                    "changed": true
+                  },
+                  {
+                    "name": "retrieved",
+                    "ref": "0xB60"
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xB60",
+                    "type": "dict",
+                    "label": "retrieved",
+                    "entries": [
+                      {
+                        "key": "'dict'",
+                        "value": "['d1', 'd2']"
+                      },
+                      {
+                        "key": "'rag'",
+                        "value": "['d2', 'd3']"
+                      },
+                      {
+                        "key": "'agent'",
+                        "value": "['d1', 'd2']"
+                      }
+                    ]
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 5,
+                "explanation": "q='agent', expected='d5': промах (в топе только d1, d2). Значит, нужно улучшить чанкинг или синонимы для 'agent'!",
+                "vars": [
+                  {
+                    "name": "q",
+                    "value": "'agent'",
+                    "changed": true
+                  },
+                  {
+                    "name": "expected",
+                    "value": "'d5'",
+                    "changed": true
+                  },
+                  {
+                    "name": "hits",
+                    "value": "2"
+                  },
+                  {
+                    "name": "retrieved",
+                    "ref": "0xB60"
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xB60",
+                    "type": "dict",
+                    "label": "retrieved",
+                    "entries": [
+                      {
+                        "key": "'dict'",
+                        "value": "['d1', 'd2']"
+                      },
+                      {
+                        "key": "'rag'",
+                        "value": "['d2', 'd3']"
+                      },
+                      {
+                        "key": "'agent'",
+                        "value": "['d1', 'd2']"
+                      }
+                    ]
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 9,
+                "explanation": "Recall@2 = 2/3 = 0.67 >= 0.65 → базовый порог пройден (ready=True), а промах по 'agent' записан в план улучшений.",
+                "vars": [
+                  {
+                    "name": "recall",
+                    "value": "0.67",
+                    "changed": true
+                  },
+                  {
+                    "name": "ready",
+                    "value": "True",
+                    "changed": true
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xB60",
+                    "type": "dict",
+                    "label": "retrieved",
+                    "entries": [
+                      {
+                        "key": "'dict'",
+                        "value": "['d1', 'd2']"
+                      },
+                      {
+                        "key": "'rag'",
+                        "value": "['d2', 'd3']"
+                      },
+                      {
+                        "key": "'agent'",
+                        "value": "['d1', 'd2']"
+                      }
+                    ]
+                  }
+                ],
+                "stdout": [
+                  "Recall@2=0.67 ready=True"
+                ]
+              }
+            ]
+          },
+          "traps": [
+            {
+              "id": "trap-1",
+              "title": "Пустой eval_set вызывает ZeroDivisionError в hits / len(eval_set)",
+              "question": "Что выведет код и почему?",
+              "code": "eval_set = []\nprint(0 / len(eval_set))",
+              "output": "ZeroDivisionError: division by zero",
+              "explanation": "Всегда проверяйте len(eval_set) > 0 в метриках качества, чтобы CI-тест не падал с неясной ошибкой.",
+              "fixCode": "recall = hits / len(eval_set) if eval_set else 0.0"
+            },
+            {
+              "id": "trap-2",
+              "title": "Подсчёт стоимости токенов через float накапливает погрешность",
+              "question": "Что выведет код и почему?",
+              "code": "print(0.001 + 0.002 == 0.003)",
+              "output": "True",
+              "explanation": "На малых суммах может повезти, но при сложении тысяч запросов 0.1 + 0.2 != 0.3 — для биллинга всегда используйте Decimal!",
+              "fixCode": "from decimal import Decimal\nDecimal('0.001') + Decimal('0.002')"
+            }
+          ]
+        }
+      ]
     }
   ]
 }
