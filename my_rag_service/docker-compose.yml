@@ -1,0 +1,15 @@
+services:
+  api:
+    build: .
+    container_name: my_rag_service
+    ports:
+      - "8000:8000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      LLM_MODE: ${LLM_MODE:-local}
+    volumes:
+      # Папка data/ примонтирована снаружи, чтобы база SQLite переживала пересоздание контейнера
+      - ./data:/app/data
+    restart: unless-stopped

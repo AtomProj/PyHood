@@ -1,0 +1,15 @@
+# Никогда не коммитим секреты!
+.env
+.env.local
+
+# Локальная база SQLite и логи
+data/*.db
+data/*.db-journal
+logs/
+
+# Python кэш и виртуальные окружения
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
