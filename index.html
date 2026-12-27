@@ -33364,6 +33364,3193 @@
           ]
         }
       ]
+    },
+    {
+      "id": "Адонин-1",
+      "title": "Адонин (Гл. 3–7, 9, 11) — База, строки, Regex и рекурсия",
+      "description": "Понятная теория и примеры из книги А. М. Адонина «Профессия: Python-разработчик» (2025): объекты, регулярные выражения, zip/enumerate и рекурсия.",
+      "lessons": [
+        {
+          "id": "adonin-01-objects-bool-ternary",
+          "title": "Объекты, переменные, bool и тернарный оператор",
+          "subtitle": "Адонин, Гл. 3–6: аналогия «Автомобиль», форма «Социальная сеть», % 2 и ветвления",
+          "theory": {
+            "keyIdea": "В Python всё является объектом со свойствами (атрибутами) и действиями (методами). input() всегда возвращает строку str — для чисел нужна конвертация int(), а непустые строки вроде 'False' считаются истинными (True)!",
+            "sections": [
+              {
+                "heading": "Простыми словами (Адонин, Гл. 3–6)",
+                "text": "Автор объясняет объекты через аналогию с автомобилем: у машины есть атрибуты (цвет, марка, год выпуска) и методы (ехать, тормозить, сигналить).\nПеременная — не «коробка», а ярлык со ссылкой на объект в памяти. Условия if / elif / else выбирают одну ветку, а тернарный оператор записывает простой выбор в одну строку: x if условие else y."
+              },
+              {
+                "heading": "Пример из книги с разбором",
+                "text": "Форма регистрации «Социальная сеть» (Листинг 4.5) и классификация числа (Листинг 6.12) из книги Адонина показывают связку input() → int() → проверка знака и чётности (% 2):",
+                "code": "age = int(input('Сколько вам полных лет? '))\nlogin = input('Придумайте логин ')\npassword = input('Придумайте пароль ')\n\nnumber = -4\nkind = 'положительное' if number > 0 else ('ноль' if number == 0 else 'отрицательное')\nparity = 'чётное' if number % 2 == 0 else 'нечётное'\nprint(kind, parity)"
+              },
+              {
+                "heading": "Под капотом и важные нюансы",
+                "text": "• Приведение типов: bool(x) возвращает False только для пустых/нулевых значений (0, 0.0, '', [], {}, None). Любая непустая строка — True!\n• Проверка остатка number % 2 == 0 работает одинаково точно и для положительных, и для отрицательных чисел.\n• В реальных API (как AskRequest в my_rag_service) эту же конвертацию и проверку диапазонов делает Pydantic ещё до бизнес-логики."
+              },
+              {
+                "heading": "Ошибки новичка и самопроверка",
+                "text": "Ошибка 1: думать, что bool('False') вернёт False — строка непустая, поэтому будет True.\nОшибка 2: вызывать int('18.5') напрямую — сначала нужно float('18.5'), иначе ValueError.\nСамопроверка: что вернёт int(True) и bool(' ')? (Ответ: 1 и True, потому что пробел — это символ, строка непустая.)"
+              }
+            ]
+          },
+          "debugger": {
+            "title": "Классификация числа и объект-анкета",
+            "code": [
+              "age = int('21')",
+              "user = {'login': 'alex', 'age': age}",
+              "is_adult = True if age >= 18 else False",
+              "parity = 'even' if age % 2 == 0 else 'odd'",
+              "print(user['login'], is_adult, parity)"
+            ],
+            "steps": [
+              {
+                "line": 1,
+                "explanation": "Конвертируем строку '21' (как из input()) в целое число int 21.",
+                "vars": [
+                  {
+                    "name": "age",
+                    "value": "21",
+                    "changed": true
+                  }
+                ],
+                "heap": [],
+                "stdout": []
+              },
+              {
+                "line": 2,
+                "explanation": "Создаём словарь user (0xA01) с логином и возрастом.",
+                "vars": [
+                  {
+                    "name": "age",
+                    "value": "21"
+                  },
+                  {
+                    "name": "user",
+                    "ref": "0xA01",
+                    "changed": true
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xA01",
+                    "type": "dict",
+                    "label": "user",
+                    "entries": [
+                      {
+                        "key": "'login'",
+                        "value": "'alex'"
+                      },
+                      {
+                        "key": "'age'",
+                        "value": 21
+                      }
+                    ],
+                    "changed": true
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 3,
+                "explanation": "Тернарный оператор проверяет age >= 18 (21 >= 18 → True).",
+                "vars": [
+                  {
+                    "name": "age",
+                    "value": "21"
+                  },
+                  {
+                    "name": "user",
+                    "ref": "0xA01"
+                  },
+                  {
+                    "name": "is_adult",
+                    "value": "True",
+                    "changed": true
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xA01",
+                    "type": "dict",
+                    "label": "user",
+                    "entries": [
+                      {
+                        "key": "'login'",
+                        "value": "'alex'"
+                      },
+                      {
+                        "key": "'age'",
+                        "value": 21
+                      }
+                    ]
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 4,
+                "explanation": "21 % 2 == 1 (не 0) → выбирается ветка else: 'odd'.",
+                "vars": [
+                  {
+                    "name": "age",
+                    "value": "21"
+                  },
+                  {
+                    "name": "user",
+                    "ref": "0xA01"
+                  },
+                  {
+                    "name": "is_adult",
+                    "value": "True"
+                  },
+                  {
+                    "name": "parity",
+                    "value": "'odd'",
+                    "changed": true
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xA01",
+                    "type": "dict",
+                    "label": "user",
+                    "entries": [
+                      {
+                        "key": "'login'",
+                        "value": "'alex'"
+                      },
+                      {
+                        "key": "'age'",
+                        "value": 21
+                      }
+                    ]
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 5,
+                "explanation": "Выводим результат на экран: alex True odd.",
+                "vars": [
+                  {
+                    "name": "user",
+                    "ref": "0xA01"
+                  },
+                  {
+                    "name": "is_adult",
+                    "value": "True"
+                  },
+                  {
+                    "name": "parity",
+                    "value": "'odd'"
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xA01",
+                    "type": "dict",
+                    "label": "user",
+                    "entries": [
+                      {
+                        "key": "'login'",
+                        "value": "'alex'"
+                      },
+                      {
+                        "key": "'age'",
+                        "value": 21
+                      }
+                    ]
+                  }
+                ],
+                "stdout": [
+                  "alex True odd"
+                ]
+              }
+            ]
+          },
+          "traps": [
+            {
+              "id": "adonin-01-t1",
+              "title": "bool('False') — это True!",
+              "question": "Что выведет преобразование непустой строки 'False' в bool?",
+              "code": "raw = 'False'\nprint(bool(raw))",
+              "output": "True",
+              "explanation": "bool() проверяет не смысл слова, а пустоту строки. Строка 'False' состоит из 5 символов, значит она непустая → True.",
+              "fixCode": "flag = raw.strip().lower() == 'true'"
+            },
+            {
+              "id": "adonin-01-t2",
+              "title": "int('18.5') падает с ValueError",
+              "question": "Что произойдёт при попытке превратить строку с точкой сразу в int?",
+              "code": "print(int('18.5'))",
+              "output": "ValueError: invalid literal for int() with base 10: '18.5'",
+              "explanation": "Функция int() не парсит дробные строки. Чтобы отбросить дробную часть, сначала преобразуйте строку через float().",
+              "fixCode": "print(int(float('18.5')))"
+            }
+          ]
+        },
+        {
+          "id": "adonin-02-strings-slices-regex",
+          "title": "Строки, срезы и регулярные выражения (re)",
+          "subtitle": "Адонин, Гл. 7: дома с номером с нуля, срезы s[::-1] и поиск \\bхлеб\\b",
+          "theory": {
+            "keyIdea": "Строки неизменяемы (immutable), а их индексы начинаются с нуля — как номера домов на улице. Для точного поиска целых слов в тексте используйте raw-строку r'\\bслово\\b' и модуль re.",
+            "sections": [
+              {
+                "heading": "Простыми словами (Адонин, Гл. 7)",
+                "text": "В книге Адонина символ в строке сравнивается с отдельным домом на улице, где нумерация начинается с 0, потому что компьютер хранит элементы в непрерывном участке памяти со смещением от начала.\nРегулярное выражение (regex) — это шаблон для умного поиска текста: например, найти слово «хлеб» как отдельное слово, не цепляя слово «хлебный»."
+              },
+              {
+                "heading": "Пример из книги с разбором",
+                "text": "Аутентичный пример из главы 7.5 книги Адонина: шаблон r'\\bхлеб\\b' задаёт границы слова (\\b), поэтому из трёх вхождений корня находит ровно 2:",
+                "code": "import re\ntext = 'Список: хлеб пшеничный, хлеб ржаной, хлебный продукт'\npattern = r'\\bхлеб\\b'  # именно отдельное слово!\nmatches = re.findall(pattern, text)\nprint(len(matches))  # 2, а не 3!"
+              },
+              {
+                "heading": "Под капотом и важные нюансы",
+                "text": "• Префикс r перед кавычками (raw-строка) отключает экранирование Python: \\b доходит до движка re как «граница слова», а не как управляющий символ Backspace (код 8).\n• Срезы работают по формуле s[start:stop:step], правая граница stop не включается, а s[::-1] разворачивает строку.\n• В ИИ-сервисе my_rag_service регулярные выражения защищают вход в Guardrails (guardrails.py) и делят текст на токены при поиске (ingest.py)."
+              },
+              {
+                "heading": "Ошибки новичка и самопроверка",
+                "text": "Ошибка 1: забыть букву r в regex ('\\bхлеб\\b' вместо r'\\bхлеб\\b') — найдётся 0 совпадений!\nОшибка 2: пытаться изменить символ строки по индексу s[0] = 'К' — строки неизменяемы (TypeError).\nСамопроверка: сколько совпадений вернёт re.findall(r'хлеб', text) без границ \\b? (Ответ: 3, включая кусок слова 'хлебный'.)"
+              }
+            ]
+          },
+          "debugger": {
+            "title": "Поиск целого слова 'хлеб' через re.findall",
+            "code": [
+              "import re",
+              "text = 'Список: хлеб пшеничный, хлеб ржаной, хлебный продукт'",
+              "pattern = r'\\bхлеб\\b'",
+              "matches = re.findall(pattern, text)",
+              "count = len(matches)",
+              "print(count, text[:6])"
+            ],
+            "steps": [
+              {
+                "line": 2,
+                "explanation": "Сохраняем исходную строку из книги Адонина в переменную text (0xA02).",
+                "vars": [
+                  {
+                    "name": "text",
+                    "value": "'Список: хлеб ...'",
+                    "changed": true
+                  }
+                ],
+                "heap": [],
+                "stdout": []
+              },
+              {
+                "line": 3,
+                "explanation": "raw-строка r'\\bхлеб\\b' сохраняет обратный слеш буквально — движок regex увидит границы слова.",
+                "vars": [
+                  {
+                    "name": "text",
+                    "value": "'Список: хлеб ...'"
+                  },
+                  {
+                    "name": "pattern",
+                    "value": "r'\\bхлеб\\b'",
+                    "changed": true
+                  }
+                ],
+                "heap": [],
+                "stdout": []
+              },
+              {
+                "line": 4,
+                "explanation": "re.findall находит два отдельных слова 'хлеб', пропуская 'хлебный' (нет правой границы \\b).",
+                "vars": [
+                  {
+                    "name": "pattern",
+                    "value": "r'\\bхлеб\\b'"
+                  },
+                  {
+                    "name": "matches",
+                    "ref": "0xA03",
+                    "changed": true
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xA03",
+                    "type": "list",
+                    "label": "matches",
+                    "items": [
+                      "'хлеб'",
+                      "'хлеб'"
+                    ],
+                    "changed": true
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 5,
+                "explanation": "Длина списка совпадений равна count = 2.",
+                "vars": [
+                  {
+                    "name": "matches",
+                    "ref": "0xA03"
+                  },
+                  {
+                    "name": "count",
+                    "value": "2",
+                    "changed": true
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xA03",
+                    "type": "list",
+                    "label": "matches",
+                    "items": [
+                      "'хлеб'",
+                      "'хлеб'"
+                    ]
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 6,
+                "explanation": "Срез text[:6] берёт символы с индексами 0..5 ('Список'). Вывод: 2 Список.",
+                "vars": [
+                  {
+                    "name": "count",
+                    "value": "2"
+                  },
+                  {
+                    "name": "matches",
+                    "ref": "0xA03"
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xA03",
+                    "type": "list",
+                    "label": "matches",
+                    "items": [
+                      "'хлеб'",
+                      "'хлеб'"
+                    ]
+                  }
+                ],
+                "stdout": [
+                  "2 Список"
+                ]
+              }
+            ]
+          },
+          "traps": [
+            {
+              "id": "adonin-02-t1",
+              "title": "Забытая r перед строкой в re.findall",
+              "question": "Сколько совпадений вернёт шаблон без префикса r?",
+              "code": "import re\ntext = 'хлеб пшеничный, хлеб ржаной'\nprint(len(re.findall('\\bхлеб\\b', text)))",
+              "output": "0",
+              "explanation": "Без префикса r Python превращает \\b в управляющий символ Backspace (\\x08), которого нет в строке. Всегда пишите r'\\b...\\b'!",
+              "fixCode": "re.findall(r'\\bхлеб\\b', text)"
+            },
+            {
+              "id": "adonin-02-t2",
+              "title": "Мутация строки по индексу",
+              "question": "Что произойдёт при попытке заменить первую букву строки?",
+              "code": "s = 'кот'\ns[0] = 'К'\nprint(s)",
+              "output": "TypeError: 'str' object does not support item assignment",
+              "explanation": "Строки в Python неизменяемы (immutable). Чтобы заменить символ, нужно собрать новую строку через срез или .replace().",
+              "fixCode": "s = 'К' + s[1:]"
+            }
+          ]
+        },
+        {
+          "id": "adonin-03-loops-zip-enumerate",
+          "title": "Циклы break/continue/else, zip и enumerate",
+          "subtitle": "Адонин, Гл. 9, 10.6, 11.4: управление циклом и сборка dict(zip(...))",
+          "theory": {
+            "keyIdea": "Блок else у цикла for/while срабатывает только тогда, когда цикл завершился естественно (без break). А zip() склеивает несколько списков в пары — идеально для dict(zip(names, scores)).",
+            "sections": [
+              {
+                "heading": "Простыми словами (Адонин, Гл. 9, 10.6, 11.4)",
+                "text": "Цикл while крутится, пока условие истинно — если забыть менять счётчик, получите бесконечный цикл (Листинг 9.8; в IDLE/терминале останавливается Ctrl+C).\nИнструкция break немедленно выходит из цикла, continue пропускает только текущий шаг. enumerate() даёт сразу (индекс, значение), а zip() застёгивает два списка как молнию."
+              },
+              {
+                "heading": "Пример из книги с разбором",
+                "text": "Листинг 11.15–11.16 из книги Адонина: собираем словарь оценок учеников одной строкой через dict(zip(names, scores)):",
+                "code": "names = ['Иван', 'Демид', 'Андрей']\nscores = [85, 92, 78]\nslovar = dict(zip(names, scores))\nprint(slovar)  # {'Иван': 85, 'Демид': 92, 'Андрей': 78}\nfor i, (name, score) in enumerate(zip(names, scores), start=1):\n    print(f'{i}. {name}: {score}')"
+              },
+              {
+                "heading": "Под капотом и важные нюансы",
+                "text": "• zip() возвращает ленивый одноразовый итератор — после одного прохода он пуст.\n• Если длины списков разные, zip() молча остановится по САМОМУ КОРОТКОМУ списку! (В Python 3.10+ можно передать strict=True, чтобы поймать несовпадение длин.)\n• В RAG-сервисе zip(vec_a, vec_b) вычисляет скалярное произведение векторов, а enumerate(ranked, start=1) задаёт ранги в формуле RRF."
+              },
+              {
+                "heading": "Ошибки новичка и самопроверка",
+                "text": "Ошибка 1: думать, что else после for выполняется как «если цикл ничего не сделал» — на самом деле он срабатывает, если НЕ сработал break.\nОшибка 2: в цикле while поставить continue ДО строки counter += 1 — получите вечный цикл.\nСамопроверка: что вернёт list(zip([1, 2, 3], ['a', 'b']))? (Ответ: [(1, 'a'), (2, 'b')] — элемент 3 отбросится.)"
+              }
+            ]
+          },
+          "debugger": {
+            "title": "Сборка dict(zip(names, scores)) (Листинг 11.16)",
+            "code": [
+              "names = ['Иван', 'Демид', 'Андрей']",
+              "scores = [85, 92, 78]",
+              "slovar = dict(zip(names, scores))",
+              "for idx, name in enumerate(names, start=1):",
+              "    pass",
+              "print(slovar)"
+            ],
+            "steps": [
+              {
+                "line": 1,
+                "explanation": "Создаём список имён names (0xA10).",
+                "vars": [
+                  {
+                    "name": "names",
+                    "ref": "0xA10",
+                    "changed": true
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xA10",
+                    "type": "list",
+                    "label": "names",
+                    "items": [
+                      "'Иван'",
+                      "'Демид'",
+                      "'Андрей'"
+                    ],
+                    "changed": true
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 2,
+                "explanation": "Создаём список баллов scores (0xA11).",
+                "vars": [
+                  {
+                    "name": "names",
+                    "ref": "0xA10"
+                  },
+                  {
+                    "name": "scores",
+                    "ref": "0xA11",
+                    "changed": true
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xA10",
+                    "type": "list",
+                    "label": "names",
+                    "items": [
+                      "'Иван'",
+                      "'Демид'",
+                      "'Андрей'"
+                    ]
+                  },
+                  {
+                    "id": "0xA11",
+                    "type": "list",
+                    "label": "scores",
+                    "items": [
+                      85,
+                      92,
+                      78
+                    ],
+                    "changed": true
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 3,
+                "explanation": "zip() соединяет пары ('Иван', 85), ('Демид', 92), ('Андрей', 78), а dict() строит словарь slovar (0xA12).",
+                "vars": [
+                  {
+                    "name": "names",
+                    "ref": "0xA10"
+                  },
+                  {
+                    "name": "scores",
+                    "ref": "0xA11"
+                  },
+                  {
+                    "name": "slovar",
+                    "ref": "0xA12",
+                    "changed": true
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xA10",
+                    "type": "list",
+                    "label": "names",
+                    "items": [
+                      "'Иван'",
+                      "'Демид'",
+                      "'Андрей'"
+                    ]
+                  },
+                  {
+                    "id": "0xA11",
+                    "type": "list",
+                    "label": "scores",
+                    "items": [
+                      85,
+                      92,
+                      78
+                    ]
+                  },
+                  {
+                    "id": "0xA12",
+                    "type": "dict",
+                    "label": "slovar",
+                    "entries": [
+                      {
+                        "key": "'Иван'",
+                        "value": 85
+                      },
+                      {
+                        "key": "'Демид'",
+                        "value": 92
+                      },
+                      {
+                        "key": "'Андрей'",
+                        "value": 78
+                      }
+                    ],
+                    "changed": true
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 4,
+                "explanation": "enumerate(names, start=1) нумерует элементы с 1 (idx=1..3 без ручного счётчика).",
+                "vars": [
+                  {
+                    "name": "idx",
+                    "value": "3",
+                    "kind": "index",
+                    "changed": true
+                  },
+                  {
+                    "name": "name",
+                    "value": "'Андрей'",
+                    "changed": true
+                  },
+                  {
+                    "name": "slovar",
+                    "ref": "0xA12"
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xA12",
+                    "type": "dict",
+                    "label": "slovar",
+                    "entries": [
+                      {
+                        "key": "'Иван'",
+                        "value": 85
+                      },
+                      {
+                        "key": "'Демид'",
+                        "value": 92
+                      },
+                      {
+                        "key": "'Андрей'",
+                        "value": 78
+                      }
+                    ]
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 6,
+                "explanation": "Выводим готовый словарь оценок.",
+                "vars": [
+                  {
+                    "name": "slovar",
+                    "ref": "0xA12"
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xA12",
+                    "type": "dict",
+                    "label": "slovar",
+                    "entries": [
+                      {
+                        "key": "'Иван'",
+                        "value": 85
+                      },
+                      {
+                        "key": "'Демид'",
+                        "value": 92
+                      },
+                      {
+                        "key": "'Андрей'",
+                        "value": 78
+                      }
+                    ]
+                  }
+                ],
+                "stdout": [
+                  "{'Иван': 85, 'Демид': 92, 'Андрей': 78}"
+                ]
+              }
+            ]
+          },
+          "traps": [
+            {
+              "id": "adonin-03-t1",
+              "title": "for ... else не выполняется после break",
+              "question": "Что выведет цикл с break и веткой else?",
+              "code": "for x in [1, 2, 3]:\n    if x == 2:\n        print('found')\n        break\nelse:\n    print('not found')",
+              "output": "found",
+              "explanation": "Ветка else после цикла означает «не сработал break». Так как break выполнился при x == 2, else пропускается.",
+              "fixCode": "if not any(x == 2 for x in [1, 2, 3]): print('not found')"
+            },
+            {
+              "id": "adonin-03-t2",
+              "title": "zip() молча обрезает длинный список",
+              "question": "Что вернёт zip() для списков разной длины?",
+              "code": "print(list(zip([1, 2, 3], ['a', 'b'])))",
+              "output": "[(1, 'a'), (2, 'b')]",
+              "explanation": "По умолчанию zip() останавливается, когда заканчивается самый короткий итерируемый объект. Для контроля используйте strict=True.",
+              "fixCode": "list(zip([1, 2, 3], ['a', 'b'], strict=True))"
+            }
+          ]
+        },
+        {
+          "id": "adonin-04-recursion-stack",
+          "title": "Рекурсия и стек вызовов (аналогия «Начало»)",
+          "subtitle": "Адонин, Гл. 11.5: базовый случай, спуск и подъём в factorial(n)",
+          "theory": {
+            "keyIdea": "Рекурсивная функция вызывает саму себя с более простой задачей и ОБЯЗАТЕЛЬНО имеет базовый случай (точку остановки). Каждый вызов ждёт в стеке вызовов, как сон внутри сна.",
+            "sections": [
+              {
+                "heading": "Простыми словами (Адонин, Гл. 11.5)",
+                "text": "В книге Адонина рекурсия сравнивается с фильмом «Начало»: каждый новый вызов функции — как погружение на один уровень сна глубже. Чтобы вернуться в реальность, нужен базовый случай (момент пробуждения).\nДля факториала 4! = 4 × 3! = 4 × 3 × 2! = 4 × 3 × 2 × 1! мы сначала спускаемся до 1, а потом поднимаемся обратно, перемножая ответы."
+              },
+              {
+                "heading": "Пример из книги с разбором",
+                "text": "Классическая функция factorial(n) из раздела 11.5 книги Адонина (с безопасным базовым случаем n <= 1):",
+                "code": "def factorial(n):\n    if n <= 1:  # базовый случай (остановка)\n        return 1\n    return n * factorial(n - 1)  # рекурсивный шаг\n\nprint(factorial(5))  # 120"
+              },
+              {
+                "heading": "Под капотом и важные нюансы",
+                "text": "• Каждый вложенный вызов кладёт отдельный кадр (frame) в стек памяти со своим значением n.\n• В Python лимит глубины рекурсии по умолчанию ≈ 1000 вызовов — при переполнении возникает RecursionError.\n• На практике рекурсия идеальна для деревьев и вложенных JSON (например, глубокое слияние словарей deep_merge в нашем модуле 10.4!)."
+              },
+              {
+                "heading": "Ошибки новичка и самопроверка",
+                "text": "Ошибка 1: писать базовый случай if n == 1: вместо if n <= 1: — вызов factorial(0) уйдёт в -1, -2, -3... до RecursionError!\nОшибка 2: забыть return перед factorial(n - 1) — вернётся None, и n * None упадёт с TypeError.\nСамопроверка: сколько кадров одновременно окажется в стеке при factorial(4)? (Ответ: 4 кадра: n=4, 3, 2, 1.)"
+              }
+            ]
+          },
+          "debugger": {
+            "title": "Спуск и подъём в factorial(4)",
+            "code": [
+              "def factorial(n):",
+              "    if n <= 1:",
+              "        return 1",
+              "    return n * factorial(n - 1)",
+              "ans = factorial(4)",
+              "print(ans)"
+            ],
+            "steps": [
+              {
+                "line": 5,
+                "explanation": "Вызываем factorial(4). Спускаемся в кадр n=4.",
+                "vars": [
+                  {
+                    "name": "call",
+                    "value": "'factorial(4)'",
+                    "changed": true
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xA20",
+                    "type": "list",
+                    "label": "стек вызовов (спуск)",
+                    "items": [
+                      4
+                    ],
+                    "changed": true
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 4,
+                "explanation": "n=4 > 1 → ждём factorial(3), затем factorial(2), пока не дойдём до базового случая n=1.",
+                "vars": [
+                  {
+                    "name": "n",
+                    "value": "1",
+                    "changed": true
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xA20",
+                    "type": "list",
+                    "label": "стек (n=4→3→2→1)",
+                    "items": [
+                      4,
+                      3,
+                      2,
+                      1
+                    ],
+                    "changed": true,
+                    "changedIndices": [
+                      3
+                    ]
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 3,
+                "explanation": "Базовый случай сработал! factorial(1) возвращает 1 наверх к кадру n=2 (получается 2 * 1 = 2).",
+                "vars": [
+                  {
+                    "name": "ret",
+                    "value": "2",
+                    "changed": true
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xA20",
+                    "type": "list",
+                    "label": "подъём (2 * 1 = 2)",
+                    "items": [
+                      4,
+                      3,
+                      2
+                    ],
+                    "changed": true
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 4,
+                "explanation": "Возвращаемся в кадр n=3 (3 * 2 = 6), затем в n=4 (4 * 6 = 24).",
+                "vars": [
+                  {
+                    "name": "ans",
+                    "value": "24",
+                    "changed": true
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xA20",
+                    "type": "list",
+                    "label": "подъём завершён",
+                    "items": [
+                      24
+                    ],
+                    "changed": true
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 6,
+                "explanation": "Итоговый результат 4! = 24 выведен на экран.",
+                "vars": [
+                  {
+                    "name": "ans",
+                    "value": "24"
+                  }
+                ],
+                "heap": [],
+                "stdout": [
+                  "24"
+                ]
+              }
+            ]
+          },
+          "traps": [
+            {
+              "id": "adonin-04-t1",
+              "title": "if n == 1: при вызове factorial(0)",
+              "question": "Что случится, если вызвать версию из учебника с n = 0?",
+              "code": "def fact(n):\n    if n == 1: return 1\n    return n * fact(n - 1)\ntry:\n    fact(0)\nexcept RecursionError:\n    print('RecursionError')",
+              "output": "RecursionError",
+              "explanation": "0 != 1, поэтому функция уходит в -1, -2, -3... и переполняет стек вызовов. Всегда пишите if n <= 1: (и проверяйте n >= 0).",
+              "fixCode": "def fact(n):\n    if n <= 1: return 1\n    return n * fact(n - 1)"
+            },
+            {
+              "id": "adonin-04-t2",
+              "title": "Рекурсивная сумма пустого списка",
+              "question": "Что произойдёт при вызове rsum([]) без проверки базового случая?",
+              "code": "def rsum(xs):\n    return xs[0] + rsum(xs[1:])\ntry:\n    print(rsum([]))\nexcept IndexError:\n    print('IndexError')",
+              "output": "IndexError",
+              "explanation": "Даже для непустого списка рекурсия всё равно дойдёт до пустого хвоста []. Обязательно добавляйте if not xs: return 0.",
+              "fixCode": "def rsum(xs):\n    return 0 if not xs else xs[0] + rsum(xs[1:])"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Адонин-2",
+      "title": "Адонин (Гл. 12–14) — Свои исключения, инкапсуляция, @property и декораторы",
+      "description": "Примеры из книги Адонина: банковский счёт InsufficientFundsError, утюг Flatiron, круг Circle (@property) и упаковка podarok().",
+      "lessons": [
+        {
+          "id": "adonin-05-custom-exceptions",
+          "title": "Свои исключения: банковский счёт (InsufficientFundsError)",
+          "subtitle": "Адонин, Гл. 12.4: наследование от Exception и порядок веток except",
+          "theory": {
+            "keyIdea": "Когда стандартных ошибок ValueError или TypeError не хватает для бизнес-логики, создают свой класс-наследник Exception. Понятное имя ошибки сразу объясняет, что случилось.",
+            "sections": [
+              {
+                "heading": "Простыми словами (Адонин, Гл. 12.4)",
+                "text": "В книге Адонина приводится пример банковского приложения: если на счёте 100, а пользователь просит снять 200, стандартный ValueError звучит размыто.\nПоэтому мы объявляем собственное исключение InsufficientFundsError («Недостаточно средств»), унаследованное от Exception, и поднимаем его через raise."
+              },
+              {
+                "heading": "Пример из книги с разбором",
+                "text": "Учебный код из раздела 12.4 книги Адонина — снятие денег с проверкой баланса:",
+                "code": "class InsufficientFundsError(Exception):\n    pass\n\ndef withdraw_money(balance, amount):\n    if amount > balance:\n        raise InsufficientFundsError(f'Недостаточно средств: {balance} < {amount}')\n    return balance - amount\n\ntry:\n    withdraw_money(100, 200)\nexcept InsufficientFundsError as e:\n    print(e)"
+              },
+              {
+                "heading": "Под капотом и важные нюансы",
+                "text": "• Python проверяет ветки except строго сверху вниз! Более узкую ошибку (InsufficientFundsError) всегда ставят ВЫШЕ общей (Exception).\n• В нашем проекте my_rag_service по этому же принципу создан ToolSecurityError в app/tools.py — он сразу отличает нарушение безопасности от обычного сбоя."
+              },
+              {
+                "heading": "Ошибки новичка и самопроверка",
+                "text": "Ошибка 1: поставить except Exception: перед except InsufficientFundsError: — вторая ветка никогда не выполнится.\nОшибка 2: создать class MyErr: без (Exception) — попытка raise MyErr() упадёт с TypeError.\nСамопроверка: от какого класса нужно наследовать своё исключение? (Ответ: от Exception, не от BaseException.)"
+              }
+            ]
+          },
+          "debugger": {
+            "title": "Банковская операция и InsufficientFundsError",
+            "code": [
+              "class InsufficientFundsError(Exception):",
+              "    pass",
+              "def withdraw(balance, amount):",
+              "    if amount > balance:",
+              "        raise InsufficientFundsError('low balance')",
+              "    return balance - amount",
+              "try:",
+              "    withdraw(100, 200)",
+              "except InsufficientFundsError as e:",
+              "    print('ERR:', e)"
+            ],
+            "steps": [
+              {
+                "line": 1,
+                "explanation": "Объявляем собственный класс ошибки, наследуя от встроенного Exception.",
+                "vars": [
+                  {
+                    "name": "InsufficientFundsError",
+                    "value": "class",
+                    "changed": true
+                  }
+                ],
+                "heap": [],
+                "stdout": []
+              },
+              {
+                "line": 8,
+                "explanation": "Внутри блока try вызываем withdraw(100, 200).",
+                "vars": [
+                  {
+                    "name": "balance",
+                    "value": "100",
+                    "changed": true
+                  },
+                  {
+                    "name": "amount",
+                    "value": "200",
+                    "changed": true
+                  }
+                ],
+                "heap": [],
+                "stdout": []
+              },
+              {
+                "line": 5,
+                "explanation": "200 > 100 — условие True! Создаётся объект InsufficientFundsError('low balance') (0xA30) и поднимается вверх.",
+                "vars": [
+                  {
+                    "name": "balance",
+                    "value": "100"
+                  },
+                  {
+                    "name": "amount",
+                    "value": "200"
+                  },
+                  {
+                    "name": "exc",
+                    "ref": "0xA30",
+                    "changed": true
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xA30",
+                    "type": "object",
+                    "className": "InsufficientFundsError",
+                    "label": "исключение",
+                    "attrs": [
+                      {
+                        "key": "args",
+                        "value": "('low balance',)"
+                      }
+                    ],
+                    "changed": true
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 10,
+                "explanation": "Ветка except поймала объект в переменную e и корректно вывела сообщение без падения сервиса.",
+                "vars": [
+                  {
+                    "name": "e",
+                    "ref": "0xA30",
+                    "changed": true
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xA30",
+                    "type": "object",
+                    "className": "InsufficientFundsError",
+                    "label": "исключение",
+                    "attrs": [
+                      {
+                        "key": "args",
+                        "value": "('low balance',)"
+                      }
+                    ]
+                  }
+                ],
+                "stdout": [
+                  "ERR: low balance"
+                ]
+              }
+            ]
+          },
+          "traps": [
+            {
+              "id": "adonin-05-t1",
+              "title": "except Exception перехватывает дочернюю ошибку раньше",
+              "question": "Какая ветка сработает при ошибке InsufficientFundsError?",
+              "code": "class InsufficientFundsError(Exception): pass\ntry:\n    raise InsufficientFundsError('нет денег')\nexcept Exception:\n    print('general')\nexcept InsufficientFundsError:\n    print('specific')",
+              "output": "general",
+              "explanation": "Python выбирает первую подходящую ветку сверху вниз. Поскольку InsufficientFundsError — наследник Exception, сработает общая ветка!",
+              "fixCode": "except InsufficientFundsError: ...  # ставим ПЕРВОЙ!\nexcept Exception: ..."
+            },
+            {
+              "id": "adonin-05-t2",
+              "title": "raise класса без наследования от Exception",
+              "question": "Что произойдёт при попытке выбросить обычный класс как ошибку?",
+              "code": "class MyErr: pass\ntry:\n    raise MyErr()\nexcept TypeError:\n    print('TypeError: not BaseException')",
+              "output": "TypeError: not BaseException",
+              "explanation": "В Python можно поднимать через raise только экземпляры подклассов BaseException (обычно наследуют от Exception).",
+              "fixCode": "class MyErr(Exception): pass"
+            }
+          ]
+        },
+        {
+          "id": "adonin-06-encapsulation-flatiron",
+          "title": "Инкапсуляция: _protected, __private и утюг Flatiron",
+          "subtitle": "Адонин, Гл. 13.4–13.5: скрытие внутренней логики и name mangling",
+          "theory": {
+            "keyIdea": "Инкапсуляция объединяет данные и методы в объекте и прячет внутреннюю «кухню» за простым интерфейсом. Двойное подчёркивание __attr включает переименование (name mangling) в _ClassName__attr.",
+            "sections": [
+              {
+                "heading": "Простыми словами (Адонин, Гл. 13.4–13.5)",
+                "text": "В книге Адонина класс Flatiron («Утюг», Листинг 13.13) показывает суть инкапсуляции: пользователь просто нажимает одну кнопку turn_on(), а внутри автоматически запускаются подача тока, лампочка, проверка температуры и автовыключение.\nТакже в главе 13.3 класс Library хранит общий счётчик атрибута класса Library.total_books."
+              },
+              {
+                "heading": "Пример из книги с разбором",
+                "text": "Утюг Flatiron + защита приватного атрибута __temp через name mangling:",
+                "code": "class Flatiron:\n    def __init__(self):\n        self.__temp = 150  # в __dict__ станет '_Flatiron__temp'\n    def turn_on(self):\n        self.power_supply_on()\n        self.checking_temperature()\n    def power_supply_on(self):\n        print('Подача тока')\n    def checking_temperature(self):\n        print(f'Температура: {self.__temp}C')\n\niron = Flatiron()\niron.turn_on()"
+              },
+              {
+                "heading": "Под капотом и важные нюансы",
+                "text": "• Одно подчёркивание (_internal) — вежливая договорённость «не трогай снаружи».\n• Два подчёркивания (__temp) — Python сам переименовывает ключ в self.__dict__ на '_Flatiron__temp', чтобы случайное имя в подклассе не перезаписало его.\n• В ИИ-сервисе инкапсуляция прячет SQLite-соединение, LRU-кэш и лимиты внутри ServiceContainer (app/api.py)."
+              },
+              {
+                "heading": "Ошибки новичка и самопроверка",
+                "text": "Ошибка 1: думать, что __temp полностью недоступен — он просто переименован в _Flatiron__temp.\nОшибка 2: написать iron.__temp = 999 снаружи — это НЕ изменит настоящую температуру, а молча создаст новый ключ '__temp'!\nСамопроверка: под каким ключом __temp лежит в iron.__dict__? (Ответ: '_Flatiron__temp'.)"
+              }
+            ]
+          },
+          "debugger": {
+            "title": "Flatiron и name mangling в __dict__",
+            "code": [
+              "class Flatiron:",
+              "    def __init__(self):",
+              "        self.__temp = 150",
+              "    def turn_on(self):",
+              "        return self.__temp",
+              "iron = Flatiron()",
+              "t = iron.turn_on()",
+              "print(t, list(iron.__dict__.keys()))"
+            ],
+            "steps": [
+              {
+                "line": 6,
+                "explanation": "Создаётся экземпляр iron (0xA40) и вызывается __init__.",
+                "vars": [
+                  {
+                    "name": "iron",
+                    "ref": "0xA40",
+                    "changed": true
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xA40",
+                    "type": "object",
+                    "className": "Flatiron",
+                    "label": "iron.__dict__",
+                    "attrs": [],
+                    "changed": true
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 3,
+                "explanation": "Из-за двойного подчёркивания __temp Python сохраняет ключ как '_Flatiron__temp': 150.",
+                "vars": [
+                  {
+                    "name": "iron",
+                    "ref": "0xA40"
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xA40",
+                    "type": "object",
+                    "className": "Flatiron",
+                    "label": "iron.__dict__",
+                    "attrs": [
+                      {
+                        "key": "_Flatiron__temp",
+                        "value": 150
+                      }
+                    ],
+                    "changed": true,
+                    "changedKeys": [
+                      "_Flatiron__temp"
+                    ]
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 7,
+                "explanation": "Метод turn_on() внутри класса читает self.__temp → Python автоматически ищет '_Flatiron__temp' и возвращает 150.",
+                "vars": [
+                  {
+                    "name": "iron",
+                    "ref": "0xA40"
+                  },
+                  {
+                    "name": "t",
+                    "value": "150",
+                    "changed": true
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xA40",
+                    "type": "object",
+                    "className": "Flatiron",
+                    "label": "iron.__dict__",
+                    "attrs": [
+                      {
+                        "key": "_Flatiron__temp",
+                        "value": 150
+                      }
+                    ]
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 8,
+                "explanation": "Выводим температуру и реальные ключи __dict__: виден '_Flatiron__temp'.",
+                "vars": [
+                  {
+                    "name": "t",
+                    "value": "150"
+                  },
+                  {
+                    "name": "iron",
+                    "ref": "0xA40"
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xA40",
+                    "type": "object",
+                    "className": "Flatiron",
+                    "label": "iron.__dict__",
+                    "attrs": [
+                      {
+                        "key": "_Flatiron__temp",
+                        "value": 150
+                      }
+                    ]
+                  }
+                ],
+                "stdout": [
+                  "150 ['_Flatiron__temp']"
+                ]
+              }
+            ]
+          },
+          "traps": [
+            {
+              "id": "adonin-06-t1",
+              "title": "Прямой доступ к __temp даёт AttributeError",
+              "question": "Что случится при обращении к iron.__temp снаружи класса?",
+              "code": "class Flatiron:\n    def __init__(self):\n        self.__temp = 150\niron = Flatiron()\nprint(iron.__temp)",
+              "output": "AttributeError: 'Flatiron' object has no attribute '__temp'",
+              "explanation": "Python переименовал атрибут в _Flatiron__temp (name mangling). Для безопасного доступа делайте метод или @property.",
+              "fixCode": "@property\ndef temp(self): return self.__temp"
+            },
+            {
+              "id": "adonin-06-t2",
+              "title": "Присваивание iron.__temp = 99 не меняет внутреннее поле!",
+              "question": "Что вернёт метод get_temp() после iron.__temp = 99 снаружи?",
+              "code": "class Flatiron:\n    def __init__(self): self.__temp = 150\n    def get_temp(self): return self.__temp\niron = Flatiron()\niron.__temp = 99\nprint(iron.get_temp())",
+              "output": "150",
+              "explanation": "Снаружи класса присваивание iron.__temp = 99 создало НОВЫЙ публичный ключ '__temp' в __dict__, не затронув '_Flatiron__temp'!",
+              "fixCode": "iron.set_temp(99)  # через метод или сеттер @property"
+            }
+          ]
+        },
+        {
+          "id": "adonin-07-property-circle",
+          "title": "Декоратор @property: геттер, сеттер и класс Circle",
+          "subtitle": "Адонин, Гл. 14.5: проверка данных при записи как к обычному атрибуту",
+          "theory": {
+            "keyIdea": "@property позволяет обращаться к методу без скобок (circle.radius), а @radius.setter — проверять новые значения (например, запрещать отрицательный радиус) прямо при присваивании!",
+            "sections": [
+              {
+                "heading": "Простыми словами (Адонин, Гл. 14.5)",
+                "text": "В книге Адонина декоратор @property сравнивают с «умным фасадом» инкапсуляции: снаружи вы пишете привычно circle.radius = 15, но под капотом запускается функция-сеттер с проверкой value > 0.\nТри роли @property: геттер (чтение), сеттер (изменение с валидацией) и делитер (удаление)."
+              },
+              {
+                "heading": "Пример из книги с разбором",
+                "text": "Листинг 14.17 из книги Адонина — класс Circle с валидацией радиуса:",
+                "code": "class Circle:\n    def __init__(self, radius):\n        self._radius = radius  # хранилище с _подчёркиванием!\n    @property\n    def radius(self):\n        return self._radius\n    @radius.setter\n    def radius(self, value):\n        if value > 0:\n            self._radius = value\n        else:\n            raise ValueError('Радиус должен быть положительным')\n\nc = Circle(12)\nc.radius = 15\nprint(c.radius)  # 15"
+              },
+              {
+                "heading": "Под капотом и важные нюансы",
+                "text": "• Настоящее число лежит в приватном поле self._radius, а radius — это свойство-диспетчер.\n• Если в __init__ написать self.radius = radius, валидация сработает даже при создании объекта Circle(-5)!"
+              },
+              {
+                "heading": "Ошибки новичка и самопроверка",
+                "text": "Ошибка 1: написать внутри @radius.setter строку self.radius = value вместо self._radius = value — сеттер вызовет сам себя бесконечно (RecursionError)!\nОшибка 2: объявить @property без @radius.setter и пытаться записать значение — AttributeError.\nСамопроверка: почему для хранения значения внутри класса используют _radius? (Ответ: чтобы не зациклить обращение к свойству radius.)"
+              }
+            ]
+          },
+          "debugger": {
+            "title": "Чтение и валидация через @property Circle",
+            "code": [
+              "class Circle:",
+              "    def __init__(self, radius):",
+              "        self._radius = radius",
+              "    @property",
+              "    def radius(self):",
+              "        return self._radius",
+              "    @radius.setter",
+              "    def radius(self, value):",
+              "        if value <= 0:",
+              "            raise ValueError('bad radius')",
+              "        self._radius = value",
+              "c = Circle(12)",
+              "c.radius = 15",
+              "print(c.radius)"
+            ],
+            "steps": [
+              {
+                "line": 12,
+                "explanation": "Создаём объект Circle(12) (0xA50) → __init__ записывает _radius = 12.",
+                "vars": [
+                  {
+                    "name": "c",
+                    "ref": "0xA50",
+                    "changed": true
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xA50",
+                    "type": "object",
+                    "className": "Circle",
+                    "label": "c.__dict__",
+                    "attrs": [
+                      {
+                        "key": "_radius",
+                        "value": 12
+                      }
+                    ],
+                    "changed": true
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 13,
+                "explanation": "Присваивание c.radius = 15 вызывает не прямую запись, а метод @radius.setter(c, 15).",
+                "vars": [
+                  {
+                    "name": "c",
+                    "ref": "0xA50"
+                  },
+                  {
+                    "name": "value",
+                    "value": "15",
+                    "changed": true
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xA50",
+                    "type": "object",
+                    "className": "Circle",
+                    "label": "c.__dict__",
+                    "attrs": [
+                      {
+                        "key": "_radius",
+                        "value": 12
+                      }
+                    ]
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 11,
+                "explanation": "Проверка 15 <= 0 ложна — обновляем защищённое поле self._radius = 15.",
+                "vars": [
+                  {
+                    "name": "c",
+                    "ref": "0xA50"
+                  },
+                  {
+                    "name": "value",
+                    "value": "15"
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xA50",
+                    "type": "object",
+                    "className": "Circle",
+                    "label": "c.__dict__",
+                    "attrs": [
+                      {
+                        "key": "_radius",
+                        "value": 15
+                      }
+                    ],
+                    "changed": true,
+                    "changedKeys": [
+                      "_radius"
+                    ]
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 14,
+                "explanation": "Чтение c.radius вызывает геттер и печатает 15.",
+                "vars": [
+                  {
+                    "name": "c",
+                    "ref": "0xA50"
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xA50",
+                    "type": "object",
+                    "className": "Circle",
+                    "label": "c.__dict__",
+                    "attrs": [
+                      {
+                        "key": "_radius",
+                        "value": 15
+                      }
+                    ]
+                  }
+                ],
+                "stdout": [
+                  "15"
+                ]
+              }
+            ]
+          },
+          "traps": [
+            {
+              "id": "adonin-07-t1",
+              "title": "self.radius = value внутри сеттера вызывает RecursionError",
+              "question": "Почему этот сеттер падает при попытке записать радиус?",
+              "code": "class C:\n    @property\n    def radius(self): return self._r\n    @radius.setter\n    def radius(self, v):\n        self.radius = v\nc = C()\ntry:\n    c.radius = 5\nexcept RecursionError:\n    print('RecursionError')",
+              "output": "RecursionError",
+              "explanation": "Внутри сеттера self.radius = v снова вызывает этот же сеттер бесконечно! Писать нужно в отдельное поле self._r = v.",
+              "fixCode": "@radius.setter\ndef radius(self, v): self._r = v"
+            },
+            {
+              "id": "adonin-07-t2",
+              "title": "Запись в @property без сеттера",
+              "question": "Что случится, если у свойства есть только геттер?",
+              "code": "class C:\n    @property\n    def radius(self): return 10\nc = C()\nc.radius = 20",
+              "output": "AttributeError: property 'radius' of 'C' object has no setter",
+              "explanation": "Без @radius.setter свойство является read-only (только для чтения).",
+              "fixCode": "@radius.setter\ndef radius(self, v): self._r = v"
+            }
+          ]
+        },
+        {
+          "id": "adonin-08-closures-decorators-args",
+          "title": "Замыкания, цепочка декораторов и декораторы с аргументами",
+          "subtitle": "Адонин, Гл. 14.1–14.4: nonlocal, @timer + @upakovka для podarok() и @log_args",
+          "theory": {
+            "keyIdea": "Замыкание запоминает переменные внешней функции даже после её завершения. Несколько декораторов над функцией работают как матрёшка: нижний оборачивает функцию первым, а при вызове верхний стартует первым!",
+            "sections": [
+              {
+                "heading": "Простыми словами (Адонин, Гл. 14.1–14.4)",
+                "text": "В книге Адонина цепочка декораторов показана на запоминающемся примере (Листинг 14.10): функция podarok() печатает 'Работает функция шуруповёрт', @upakovka заворачивает подарок, а @timer сверху замеряет время.\nЗапись @timer над @upakovka означает podarok = timer(upakovka(podarok))."
+              },
+              {
+                "heading": "Пример из книги с разбором",
+                "text": "Упаковка подарка «шуруповёрт» и замыкание-счётчик с nonlocal:",
+                "code": "def upakovka(fn):\n    def wrap(*args, **kwargs):\n        print('Упаковываем...')\n        return fn(*args, **kwargs)\n    return wrap\n\ndef timer(fn):\n    def wrap(*args, **kwargs):\n        print('Старт таймера')\n        return fn(*args, **kwargs)\n    return wrap\n\n@timer\n@upakovka\ndef podarok():\n    print('Шуруповёрт!')"
+              },
+              {
+                "heading": "Под капотом и важные нюансы",
+                "text": "• Применяются снизу вверх (сначала upakovka, потом timer), а вызываются снаружи внутрь (сначала 'Старт таймера', потом 'Упаковываем...', потом 'Шуруповёрт!').\n• Для декоратора с аргументами (например, @retry_transient(max_attempts=3) в my_rag_service) нужен ещё один внешний уровень функции-фабрики."
+              },
+              {
+                "heading": "Ошибки новичка и самопроверка",
+                "text": "Ошибка 1: изменять переменную внешней функции в замыкании (count += 1) без nonlocal count — UnboundLocalError.\nОшибка 2: забыть return перед fn(*args, **kwargs) внутри wrapper — функция начнёт возвращать None.\nСамопроверка: что выведется первым при @timer над @upakovka над podarok()? (Ответ: 'Старт таймера', ведь timer — внешняя обёртка.)"
+              }
+            ]
+          },
+          "debugger": {
+            "title": "Матрёшка @timer над @upakovka на podarok()",
+            "code": [
+              "log = []",
+              "def upakovka(fn):",
+              "    def w(): log.append('wrap'); return fn()",
+              "    return w",
+              "def timer(fn):",
+              "    def w(): log.append('timer'); return fn()",
+              "    return w",
+              "@timer",
+              "@upakovka",
+              "def podarok(): log.append('drill')",
+              "podarok()",
+              "print(log)"
+            ],
+            "steps": [
+              {
+                "line": 9,
+                "explanation": "Сначала применяется нижний декоратор @upakovka: возвращает обёртку w_wrap вокруг podarok.",
+                "vars": [
+                  {
+                    "name": "step",
+                    "value": "'upakovka(podarok)'",
+                    "changed": true
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xA60",
+                    "type": "list",
+                    "label": "log",
+                    "items": [],
+                    "changed": true
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 8,
+                "explanation": "Затем верхний @timer оборачивает w_wrap в w_timer. Теперь имя podarok указывает на w_timer.",
+                "vars": [
+                  {
+                    "name": "step",
+                    "value": "'timer(w_wrap)'",
+                    "changed": true
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xA60",
+                    "type": "list",
+                    "label": "log",
+                    "items": []
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 6,
+                "explanation": "Вызов podarok() стартует снаружи внутрь: w_timer добавляет 'timer' и вызывает w_wrap.",
+                "vars": [
+                  {
+                    "name": "log",
+                    "ref": "0xA60"
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xA60",
+                    "type": "list",
+                    "label": "log",
+                    "items": [
+                      "'timer'"
+                    ],
+                    "changed": true,
+                    "changedIndices": [
+                      0
+                    ]
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 3,
+                "explanation": "w_wrap добавляет 'wrap' и вызывает исходный podarok, который добавляет 'drill'.",
+                "vars": [
+                  {
+                    "name": "log",
+                    "ref": "0xA60"
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xA60",
+                    "type": "list",
+                    "label": "log",
+                    "items": [
+                      "'timer'",
+                      "'wrap'",
+                      "'drill'"
+                    ],
+                    "changed": true,
+                    "changedIndices": [
+                      1,
+                      2
+                    ]
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 12,
+                "explanation": "Порядок выполнения всегда снаружи внутрь: ['timer', 'wrap', 'drill'].",
+                "vars": [
+                  {
+                    "name": "log",
+                    "ref": "0xA60"
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xA60",
+                    "type": "list",
+                    "label": "log",
+                    "items": [
+                      "'timer'",
+                      "'wrap'",
+                      "'drill'"
+                    ]
+                  }
+                ],
+                "stdout": [
+                  "['timer', 'wrap', 'drill']"
+                ]
+              }
+            ]
+          },
+          "traps": [
+            {
+              "id": "adonin-08-t1",
+              "title": "Порядок двух декораторов @A над @B",
+              "question": "В каком порядке напечатаются метки при вызове f()?",
+              "code": "def A(fn):\n    def w(): print('A'); fn()\n    return w\ndef B(fn):\n    def w(): print('B'); fn()\n    return w\n@A\n@B\ndef f(): print('f')\nf()",
+              "output": "A\nB\nf",
+              "explanation": "Сборка идёт снизу вверх (A(B(f))), поэтому A оказывается внешней обёрткой и при вызове запускается первой.",
+              "fixCode": "# Меняйте порядок @-строк, если нужна обратная очерёдность"
+            },
+            {
+              "id": "adonin-08-t2",
+              "title": "Замыкание без nonlocal падает с UnboundLocalError",
+              "question": "Почему count += 1 внутри внутренней функции ломает замыкание?",
+              "code": "def make():\n    count = 0\n    def inc():\n        count += 1\n        return count\n    return inc\nprint(make()())",
+              "output": "UnboundLocalError: cannot access local variable 'count' where it is not associated with a value",
+              "explanation": "Оператор += заставляет Python считать count локальной переменной внутри inc(). Нужна строка nonlocal count.",
+              "fixCode": "def inc():\n    nonlocal count\n    count += 1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Адонин-3",
+      "title": "Адонин (Гл. 15–16) — Магические методы, наследование, __slots__ и полиморфизм",
+      "description": "Примеры из книги Адонина: Coordinates, Slovar.__missing__, Resource (with), Ульрик/super(), animal_sound и __slots__.",
+      "lessons": [
+        {
+          "id": "adonin-09-dunder-coords-missing",
+          "title": "Магические методы: Coordinates (__add__, __repr__) и Slovar (__missing__)",
+          "subtitle": "Адонин, Гл. 15.1–15.5, 15.7: своя арифметика, вывод без 0x7f... и умный dict",
+          "theory": {
+            "keyIdea": "Специальные (dunder) методы вроде __add__, __repr__ и __missing__ позволяют вашим классам работать как встроенные типы Python: складываться через +, красиво печататься и обрабатывать отсутствующие ключи словаря.",
+            "sections": [
+              {
+                "heading": "Простыми словами (Адонин, Гл. 15.1–15.5, 15.7)",
+                "text": "Без метода __repr__ Python печатает непонятный адрес объекта вроде <Coordinates object at 0x00000159...>.\nОпределив __add__(self, other), мы учим оператор + складывать координаты, а __missing__(self, key) в наследнике dict срабатывает, когда ключа нет."
+              },
+              {
+                "heading": "Пример из книги с разбором",
+                "text": "Coordinates (Гл. 15.2) и Slovar (Листинг 15.14) из книги Адонина:",
+                "code": "class Coordinates:\n    def __init__(self, x, y):\n        self.x, self.y = x, y\n    def __add__(self, other):\n        return Coordinates(self.x + other.x, self.y + other.y)\n    def __repr__(self):\n        return f'({self.x}, {self.y})'\n\nclass Slovar(dict):\n    def __missing__(self, key):\n        return f'Ключ {key} отсутствует'\n\nprint(Coordinates(10, 10) + Coordinates(5, 5))  # (15, 15)\nprint(Slovar({'A': 1})['C'])  # Ключ C отсутствует"
+              },
+              {
+                "heading": "Под капотом и важные нюансы",
+                "text": "• __add__ должен возвращать НОВЫЙ объект, а не менять self.x напрямую — иначе p1 + p2 незаметно сломает точку p1!\n• Внутри списков [obj] и словарей Python ВСЕГДА вызывает __repr__, даже если вы переопределили __str__.\n• __missing__ вызывается только при доступе через d[key] (метод d.get(key) его не вызывает)."
+              },
+              {
+                "heading": "Ошибки новичка и самопроверка",
+                "text": "Ошибка 1: реализовать __str__, но забыть __repr__ — в списке print([p]) снова появится адрес памяти.\nОшибка 2: мутировать self в __add__ вместо return Coordinates(...).\nСамопроверка: что вернёт Slovar({'A': 1})['C']? (Ответ: 'Ключ C отсутствует' вместо KeyError.)"
+              }
+            ]
+          },
+          "debugger": {
+            "title": "Сложение точек Coordinates и Slovar.__missing__",
+            "code": [
+              "class Coordinates:",
+              "    def __init__(self, x, y): self.x, self.y = x, y",
+              "    def __add__(self, o): return Coordinates(self.x + o.x, self.y + o.y)",
+              "    def __repr__(self): return f'({self.x}, {self.y})'",
+              "class Slovar(dict):",
+              "    def __missing__(self, k): return f'Ключ {k} отсутствует'",
+              "p1 = Coordinates(10, 10)",
+              "p2 = Coordinates(5, 5)",
+              "p3 = p1 + p2",
+              "s = Slovar({'A': 1})",
+              "print(p3, s['C'])"
+            ],
+            "steps": [
+              {
+                "line": 7,
+                "explanation": "Создаём две точки p1 (10, 10) и p2 (5, 5) — пока отдельные объекты.",
+                "vars": [
+                  {
+                    "name": "p1",
+                    "ref": "0xA70",
+                    "changed": true
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xA70",
+                    "type": "object",
+                    "className": "Coordinates",
+                    "label": "p1",
+                    "attrs": [
+                      {
+                        "key": "x",
+                        "value": 10
+                      },
+                      {
+                        "key": "y",
+                        "value": 10
+                      }
+                    ],
+                    "changed": true
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 9,
+                "explanation": "Оператор + вызывает p1.__add__(p2) и создаёт НОВЫЙ объект p3 (0xA72), не меняя p1 и p2!",
+                "vars": [
+                  {
+                    "name": "p1",
+                    "ref": "0xA70"
+                  },
+                  {
+                    "name": "p2",
+                    "ref": "0xA71"
+                  },
+                  {
+                    "name": "p3",
+                    "ref": "0xA72",
+                    "changed": true
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xA70",
+                    "type": "object",
+                    "className": "Coordinates",
+                    "label": "p1",
+                    "attrs": [
+                      {
+                        "key": "x",
+                        "value": 10
+                      },
+                      {
+                        "key": "y",
+                        "value": 10
+                      }
+                    ]
+                  },
+                  {
+                    "id": "0xA71",
+                    "type": "object",
+                    "className": "Coordinates",
+                    "label": "p2",
+                    "attrs": [
+                      {
+                        "key": "x",
+                        "value": 5
+                      },
+                      {
+                        "key": "y",
+                        "value": 5
+                      }
+                    ]
+                  },
+                  {
+                    "id": "0xA72",
+                    "type": "object",
+                    "className": "Coordinates",
+                    "label": "p3",
+                    "attrs": [
+                      {
+                        "key": "x",
+                        "value": 15
+                      },
+                      {
+                        "key": "y",
+                        "value": 15
+                      }
+                    ],
+                    "changed": true
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 10,
+                "explanation": "Создаём словарь Slovar (0xA73) с единственным ключом 'A'.",
+                "vars": [
+                  {
+                    "name": "p3",
+                    "ref": "0xA72"
+                  },
+                  {
+                    "name": "s",
+                    "ref": "0xA73",
+                    "changed": true
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xA72",
+                    "type": "object",
+                    "className": "Coordinates",
+                    "label": "p3",
+                    "attrs": [
+                      {
+                        "key": "x",
+                        "value": 15
+                      },
+                      {
+                        "key": "y",
+                        "value": 15
+                      }
+                    ]
+                  },
+                  {
+                    "id": "0xA73",
+                    "type": "dict",
+                    "label": "Slovar s",
+                    "entries": [
+                      {
+                        "key": "'A'",
+                        "value": 1
+                      }
+                    ],
+                    "changed": true
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 11,
+                "explanation": "print вызывает p3.__repr__() → (15, 15), а s['C'] вызывает __missing__('C') → 'Ключ C отсутствует'.",
+                "vars": [
+                  {
+                    "name": "p3",
+                    "ref": "0xA72"
+                  },
+                  {
+                    "name": "s",
+                    "ref": "0xA73"
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xA72",
+                    "type": "object",
+                    "className": "Coordinates",
+                    "label": "p3",
+                    "attrs": [
+                      {
+                        "key": "x",
+                        "value": 15
+                      },
+                      {
+                        "key": "y",
+                        "value": 15
+                      }
+                    ]
+                  },
+                  {
+                    "id": "0xA73",
+                    "type": "dict",
+                    "label": "Slovar s",
+                    "entries": [
+                      {
+                        "key": "'A'",
+                        "value": 1
+                      }
+                    ]
+                  }
+                ],
+                "stdout": [
+                  "(15, 15) Ключ C отсутствует"
+                ]
+              }
+            ]
+          },
+          "traps": [
+            {
+              "id": "adonin-09-t1",
+              "title": "Внутри списка вызывается __repr__, а не __str__",
+              "question": "Что напечатает print([Pt()]) при определённых __str__ и __repr__?",
+              "code": "class Pt:\n    def __str__(self): return 'STR'\n    def __repr__(self): return 'REPR'\nprint([Pt()])",
+              "output": "[REPR]",
+              "explanation": "Контейнеры (list, tuple, dict) всегда используют __repr__ для своих элементов. Определяйте __repr__ в первую очередь!",
+              "fixCode": "def __repr__(self): return f'Pt({self.x}, {self.y})'"
+            },
+            {
+              "id": "adonin-09-t2",
+              "title": "Мутация self внутри __add__ портит исходный объект",
+              "question": "Почему p1 изменился после p3 = p1 + p2?",
+              "code": "class P:\n    def __init__(self, x): self.x = x\n    def __add__(self, o):\n        self.x += o.x\n        return self\np1, p2 = P(10), P(5)\np3 = p1 + p2\nprint(p1.x)",
+              "output": "15",
+              "explanation": "Арифметика + не должна менять левый операнд! Возвращайте новый экземпляр P(self.x + o.x).",
+              "fixCode": "def __add__(self, o): return P(self.x + o.x)"
+            }
+          ]
+        },
+        {
+          "id": "adonin-10-dunder-iter-context",
+          "title": "Свой итератор (__iter__/__next__) и контекст (__enter__/__exit__)",
+          "subtitle": "Адонин, Гл. 15.6, 15.8: протокол цикла for и класс Resource с with",
+          "theory": {
+            "keyIdea": "Цикл for вызывает __iter__() и затем многократно __next__() до исключения StopIteration. А конструкция with вызывает __enter__() при входе и __exit__() гарантированно при выходе — даже если произошла ошибка!",
+            "sections": [
+              {
+                "heading": "Простыми словами (Адонин, Гл. 15.6, 15.8)",
+                "text": "Менеджер контекста with нужен, чтобы автоматически закрывать файлы, сетевые соединения и транзакции БД (вместо длинного try/finally).\nВ книге Адонина класс Resource (Листинг 15.18) симулирует открытие и закрытие ресурса и показывает, что __exit__ получает (exc_type, exc_value, traceback)."
+              },
+              {
+                "heading": "Пример из книги с разбором",
+                "text": "Класс Resource (Адонин, Гл. 15.8) и простой итератор-счётчик:",
+                "code": "class Resource:\n    def __enter__(self):\n        print('Ресурс открыт')\n        return self\n    def __exit__(self, exc_type, exc_value, traceback):\n        print('Ресурс закрыт')\n        return False  # False = НЕ глушить исключение!\n\nwith Resource() as r:\n    print('Работаем')"
+              },
+              {
+                "heading": "Под капотом и важные нюансы",
+                "text": "• Если __exit__ возвращает True — он ПОДАВЛЯЕТ (глотает) ошибку из блока with! Обычно возвращают False (или None), чтобы реальный баг не исчез молча.\n• В my_rag_service по этому протоколу работает `with file_path.open(...) as f:` — дескриптор файла никогда не утекает."
+              },
+              {
+                "heading": "Ошибки новичка и самопроверка",
+                "text": "Ошибка 1: забыть return self в __enter__() — переменная после as r станет None.\nОшибка 2: написать return True в __exit__() и случайно скрыть настоящие исключения.\nСамопроверка: какое исключение останавливает цикл for у итератора? (Ответ: StopIteration.)"
+              }
+            ]
+          },
+          "debugger": {
+            "title": "Жизненный цикл Resource в блоке with",
+            "code": [
+              "class Resource:",
+              "    def __init__(self): self.open = False",
+              "    def __enter__(self):",
+              "        self.open = True",
+              "        return self",
+              "    def __exit__(self, et, ev, tb):",
+              "        self.open = False",
+              "        return False",
+              "with Resource() as r:",
+              "    inside = r.open",
+              "print(inside, r.open)"
+            ],
+            "steps": [
+              {
+                "line": 9,
+                "explanation": "Создаётся объект Resource (0xA80) с open=False и вызывается __enter__().",
+                "vars": [
+                  {
+                    "name": "r",
+                    "ref": "0xA80",
+                    "changed": true
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xA80",
+                    "type": "object",
+                    "className": "Resource",
+                    "label": "r",
+                    "attrs": [
+                      {
+                        "key": "open",
+                        "value": "False"
+                      }
+                    ],
+                    "changed": true
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 4,
+                "explanation": "__enter__() ставит self.open = True и возвращает self в переменную r.",
+                "vars": [
+                  {
+                    "name": "r",
+                    "ref": "0xA80"
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xA80",
+                    "type": "object",
+                    "className": "Resource",
+                    "label": "r",
+                    "attrs": [
+                      {
+                        "key": "open",
+                        "value": "True"
+                      }
+                    ],
+                    "changed": true,
+                    "changedKeys": [
+                      "open"
+                    ]
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 10,
+                "explanation": "Внутри блока with: r.open равно True, сохраняем inside = True.",
+                "vars": [
+                  {
+                    "name": "r",
+                    "ref": "0xA80"
+                  },
+                  {
+                    "name": "inside",
+                    "value": "True",
+                    "changed": true
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xA80",
+                    "type": "object",
+                    "className": "Resource",
+                    "label": "r",
+                    "attrs": [
+                      {
+                        "key": "open",
+                        "value": "True"
+                      }
+                    ]
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 7,
+                "explanation": "При выходе из блока with Python автоматически вызывает __exit__() → self.open = False.",
+                "vars": [
+                  {
+                    "name": "r",
+                    "ref": "0xA80"
+                  },
+                  {
+                    "name": "inside",
+                    "value": "True"
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xA80",
+                    "type": "object",
+                    "className": "Resource",
+                    "label": "r",
+                    "attrs": [
+                      {
+                        "key": "open",
+                        "value": "False"
+                      }
+                    ],
+                    "changed": true,
+                    "changedKeys": [
+                      "open"
+                    ]
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 11,
+                "explanation": "Итог: внутри блока ресурс был открыт, после выхода — гарантированно закрыт (True False).",
+                "vars": [
+                  {
+                    "name": "inside",
+                    "value": "True"
+                  },
+                  {
+                    "name": "r",
+                    "ref": "0xA80"
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xA80",
+                    "type": "object",
+                    "className": "Resource",
+                    "label": "r",
+                    "attrs": [
+                      {
+                        "key": "open",
+                        "value": "False"
+                      }
+                    ]
+                  }
+                ],
+                "stdout": [
+                  "True False"
+                ]
+              }
+            ]
+          },
+          "traps": [
+            {
+              "id": "adonin-10-t1",
+              "title": "return True в __exit__ молча глотает ошибку!",
+              "question": "Почему ZeroDivisionError не остановил программу?",
+              "code": "class Swallow:\n    def __enter__(self): return self\n    def __exit__(self, et, ev, tb): return True\nwith Swallow():\n    1 / 0\nprint('still alive')",
+              "output": "still alive",
+              "explanation": "Возврат True из __exit__ сообщает Python, что ошибка полностью обработана. Возвращайте False, если не хотите прятать сбои.",
+              "fixCode": "def __exit__(self, et, ev, tb):\n    cleanup()\n    return False"
+            },
+            {
+              "id": "adonin-10-t2",
+              "title": "Забыли return self в __enter__",
+              "question": "Чему равна переменная r внутри with Bad() as r:?",
+              "code": "class Bad:\n    def __enter__(self): pass\n    def __exit__(self, *a): return False\nwith Bad() as r:\n    print(r)",
+              "output": "None",
+              "explanation": "В переменную после слова as записывается именно то, что вернул метод __enter__(). Без return это None.",
+              "fixCode": "def __enter__(self): return self"
+            }
+          ]
+        },
+        {
+          "id": "adonin-11-inheritance-super-poly",
+          "title": "Наследование, super() и полиморфизм (Ульрик и animal_sound)",
+          "subtitle": "Адонин, Гл. 16.1–16.4, 16.6: расширение родителя и единый интерфейс",
+          "theory": {
+            "keyIdea": "Наследование позволяет переиспользовать код родительского класса, super() — вызвать метод родителя без дублирования, а полиморфизм — работать с разными объектами через одну общую команду.",
+            "sections": [
+              {
+                "heading": "Простыми словами (Адонин, Гл. 16.1–16.4, 16.6)",
+                "text": "В книге Адонина герой Ульрик класса Warrior (Листинг 16.14) наследует Character: в методе sword_skill() он сначала вызывает родительский super().sword_skill(), а потом добавляет удар двумя мечами.\nПолиморфизм объясняется на функции animal_sound(animal) (Листинг 16.20): одна команда вызывает make_sound() у кошки ('Мяу'), собаки ('Гав') и утки ('Кря')!"
+              },
+              {
+                "heading": "Пример из книги с разбором",
+                "text": "Объединённый пример из главы 16 книги Адонина — Ульрик + полиморфизм:",
+                "code": "class Character:\n    def sword_skill(self):\n        return 'Я могу сражаться'\n\nclass Warrior(Character):\n    def sword_skill(self):\n        return super().sword_skill() + ' + двумя мечами'\n\nclass Cat:\n    def make_sound(self): return 'Мяу'\nclass Duck:\n    def make_sound(self): return 'Кря'\ndef animal_sound(animal):\n    return animal.make_sound()"
+              },
+              {
+                "heading": "Под капотом и важные нюансы",
+                "text": "• В Python полиморфизм называется «утиной типизацией» (duck typing): важен не родитель класса, а наличие нужного метода make_sound().\n• В ИИ-сервисе полиморфизм позволяет легко менять локальный LLMClient на облачный OpenAI или Ollama: у всех один метод generate()!"
+              },
+              {
+                "heading": "Ошибки новичка и самопроверка",
+                "text": "Ошибка 1: переопределить __init__ в наследнике и забыть super().__init__(...) — пропадут атрибуты родителя!\nОшибка 2: проверять тип через type(x) is Character вместо isinstance(x, Character) — наследники не пройдут проверку.\nСамопроверка: что вернёт isinstance(Warrior(), Character)? (Ответ: True, потому что Warrior — потомок Character.)"
+              }
+            ]
+          },
+          "debugger": {
+            "title": "Вызов super().sword_skill() и полиморфизм",
+            "code": [
+              "class Character:",
+              "    def sword_skill(self): return 'базовый удар'",
+              "class Warrior(Character):",
+              "    def sword_skill(self): return super().sword_skill() + ' + 2 меча'",
+              "class Cat:",
+              "    def make_sound(self): return 'Мяу'",
+              "class Duck:",
+              "    def make_sound(self): return 'Кря'",
+              "ulrik = Warrior()",
+              "skill = ulrik.sword_skill()",
+              "sounds = [a.make_sound() for a in (Cat(), Duck())]",
+              "print(skill, sounds)"
+            ],
+            "steps": [
+              {
+                "line": 9,
+                "explanation": "Создаём персонажа ulrik (0xA90) класса Warrior (наследник Character).",
+                "vars": [
+                  {
+                    "name": "ulrik",
+                    "ref": "0xA90",
+                    "changed": true
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xA90",
+                    "type": "object",
+                    "className": "Warrior",
+                    "label": "ulrik",
+                    "attrs": [
+                      {
+                        "key": "__base__",
+                        "value": "Character"
+                      }
+                    ],
+                    "changed": true
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 10,
+                "explanation": "ulrik.sword_skill() вызывает метод родителя через super() и доклеивает ' + 2 меча'.",
+                "vars": [
+                  {
+                    "name": "ulrik",
+                    "ref": "0xA90"
+                  },
+                  {
+                    "name": "skill",
+                    "value": "'базовый удар + 2 меча'",
+                    "changed": true
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xA90",
+                    "type": "object",
+                    "className": "Warrior",
+                    "label": "ulrik",
+                    "attrs": [
+                      {
+                        "key": "__base__",
+                        "value": "Character"
+                      }
+                    ]
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 11,
+                "explanation": "Полиморфизм: один и тот же вызов a.make_sound() возвращает 'Мяу' для Cat и 'Кря' для Duck.",
+                "vars": [
+                  {
+                    "name": "skill",
+                    "value": "'базовый удар + 2 меча'"
+                  },
+                  {
+                    "name": "sounds",
+                    "ref": "0xA91",
+                    "changed": true
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xA91",
+                    "type": "list",
+                    "label": "sounds",
+                    "items": [
+                      "'Мяу'",
+                      "'Кря'"
+                    ],
+                    "changed": true
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 12,
+                "explanation": "Печатаем результат: базовый удар + 2 меча ['Мяу', 'Кря'].",
+                "vars": [
+                  {
+                    "name": "skill",
+                    "value": "'базовый удар + 2 меча'"
+                  },
+                  {
+                    "name": "sounds",
+                    "ref": "0xA91"
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xA91",
+                    "type": "list",
+                    "label": "sounds",
+                    "items": [
+                      "'Мяу'",
+                      "'Кря'"
+                    ]
+                  }
+                ],
+                "stdout": [
+                  "базовый удар + 2 меча ['Мяу', 'Кря']"
+                ]
+              }
+            ]
+          },
+          "traps": [
+            {
+              "id": "adonin-11-t1",
+              "title": "Забыли super().__init__() в дочернем классе",
+              "question": "Почему у ulrik нет атрибута hp?",
+              "code": "class Base:\n    def __init__(self): self.hp = 100\nclass Warrior(Base):\n    def __init__(self): self.sword = True\nu = Warrior()\nprint(u.hp)",
+              "output": "AttributeError: 'Warrior' object has no attribute 'hp'",
+              "explanation": "Переопределённый __init__ полностью заменяет родительский. Вызовите super().__init__() первой строкой!",
+              "fixCode": "class Warrior(Base):\n    def __init__(self):\n        super().__init__()\n        self.sword = True"
+            },
+            {
+              "id": "adonin-11-t2",
+              "title": "type(obj) is Base vs isinstance(obj, Base)",
+              "question": "Почему первая проверка True, а вторая False?",
+              "code": "class Base: pass\nclass Sub(Base): pass\nx = Sub()\nprint(isinstance(x, Base), type(x) is Base)",
+              "output": "True False",
+              "explanation": "type(x) проверяет только точный класс, игнорируя наследование. Для проверок иерархии используйте isinstance().",
+              "fixCode": "isinstance(x, Base)"
+            }
+          ]
+        },
+        {
+          "id": "adonin-12-slots-memory",
+          "title": "Атрибут __slots__: экономия памяти без __dict__",
+          "subtitle": "Адонин, Гл. 16.5: сравнение Without_slots и With_slots для Ульрика",
+          "theory": {
+            "keyIdea": "Обычный объект Python хранит атрибуты в отдельном словаре __dict__, который тратит дополнительную память. __slots__ = ('name', 'age') заменяет словарь фиксированной структурой — это экономит память на миллионах объектов!",
+            "sections": [
+              {
+                "heading": "Простыми словами (Адонин, Гл. 16.5)",
+                "text": "Представьте, что у каждого персонажа игры есть всего 2 поля: имя и возраст. По умолчанию Python всё равно заводит для него целый «шкаф» (__dict__) с запасом на десятки будущих полей.\nУказав __slots__ = ('name', 'age'), мы даём объекту компактную полку ровно на 2 слота — без словаря!"
+              },
+              {
+                "heading": "Пример из книги с разбором",
+                "text": "Листинг 16.17 из книги Адонина — сравнение размера двух объектов 'Ульрик':",
+                "code": "import sys\nclass Without_slots:\n    def __init__(self, name, age):\n        self.name, self.age = name, age\n\nclass With_slots:\n    __slots__ = ('name', 'age')\n    def __init__(self, name, age):\n        self.name, self.age = name, age\n\nu1 = Without_slots('Ульрик', 30)\nu2 = With_slots('Ульрик', 30)\nprint(sys.getsizeof(u1) + sys.getsizeof(u1.__dict__) > sys.getsizeof(u2))"
+              },
+              {
+                "heading": "Под капотом и важные нюансы",
+                "text": "• sys.getsizeof(u1) измеряет только оболочку — реальный расход включает отдельный словарь u1.__dict__!\n• __slots__ также защищает от опечаток: попытка записать u2.ag = 31 сразу упадёт с AttributeError вместо тихого создания мусорного поля.\n• В RAG-сервисах с миллионами чанков @dataclass(slots=True) экономит сотни мегабайт RAM."
+              },
+              {
+                "heading": "Ошибки новичка и самопроверка",
+                "text": "Ошибка 1: пытаться добавить незаявленный атрибут объекту со __slots__ — получите AttributeError.\nОшибка 2: унаследоваться от класса со __slots__, не указав __slots__ = () в дочернем классе — Python снова вернёт __dict__!\nСамопроверка: что вернёт hasattr(With_slots('A', 1), '__dict__')? (Ответ: False.)"
+              }
+            ]
+          },
+          "debugger": {
+            "title": "Сравнение памяти Without_slots vs With_slots",
+            "code": [
+              "import sys",
+              "class Without_slots:",
+              "    def __init__(self, name, age): self.name, self.age = name, age",
+              "class With_slots:",
+              "    __slots__ = ('name', 'age')",
+              "    def __init__(self, name, age): self.name, self.age = name, age",
+              "u1 = Without_slots('Ульрик', 30)",
+              "u2 = With_slots('Ульрик', 30)",
+              "smaller = (sys.getsizeof(u1) + sys.getsizeof(u1.__dict__)) > sys.getsizeof(u2)",
+              "print(smaller, hasattr(u1, '__dict__'), hasattr(u2, '__dict__'))"
+            ],
+            "steps": [
+              {
+                "line": 7,
+                "explanation": "u1 (0xAA0) создаётся со ссылкой на отдельный словарь u1.__dict__ (0xAA1).",
+                "vars": [
+                  {
+                    "name": "u1",
+                    "ref": "0xAA0",
+                    "changed": true
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xAA0",
+                    "type": "object",
+                    "className": "Without_slots",
+                    "label": "u1",
+                    "attrs": [
+                      {
+                        "key": "__dict__",
+                        "ref": "0xAA1"
+                      }
+                    ],
+                    "changed": true
+                  },
+                  {
+                    "id": "0xAA1",
+                    "type": "dict",
+                    "label": "u1.__dict__ (+лишняя RAM)",
+                    "entries": [
+                      {
+                        "key": "'name'",
+                        "value": "'Ульрик'"
+                      },
+                      {
+                        "key": "'age'",
+                        "value": 30
+                      }
+                    ],
+                    "changed": true
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 8,
+                "explanation": "u2 (0xAA2) хранит name и age прямо в фиксированных слотах — словарь __dict__ НЕ создаётся!",
+                "vars": [
+                  {
+                    "name": "u1",
+                    "ref": "0xAA0"
+                  },
+                  {
+                    "name": "u2",
+                    "ref": "0xAA2",
+                    "changed": true
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xAA0",
+                    "type": "object",
+                    "className": "Without_slots",
+                    "label": "u1",
+                    "attrs": [
+                      {
+                        "key": "__dict__",
+                        "ref": "0xAA1"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "0xAA1",
+                    "type": "dict",
+                    "label": "u1.__dict__ (+лишняя RAM)",
+                    "entries": [
+                      {
+                        "key": "'name'",
+                        "value": "'Ульрик'"
+                      },
+                      {
+                        "key": "'age'",
+                        "value": 30
+                      }
+                    ]
+                  },
+                  {
+                    "id": "0xAA2",
+                    "type": "object",
+                    "className": "With_slots",
+                    "label": "u2 (слоты)",
+                    "attrs": [
+                      {
+                        "key": "name",
+                        "value": "'Ульрик'"
+                      },
+                      {
+                        "key": "age",
+                        "value": 30
+                      }
+                    ],
+                    "changed": true
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 9,
+                "explanation": "Суммарный размер u1 вместе со словарём __dict__ заметно больше компактного u2 → smaller = True.",
+                "vars": [
+                  {
+                    "name": "u1",
+                    "ref": "0xAA0"
+                  },
+                  {
+                    "name": "u2",
+                    "ref": "0xAA2"
+                  },
+                  {
+                    "name": "smaller",
+                    "value": "True",
+                    "changed": true
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xAA0",
+                    "type": "object",
+                    "className": "Without_slots",
+                    "label": "u1",
+                    "attrs": [
+                      {
+                        "key": "__dict__",
+                        "ref": "0xAA1"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "0xAA1",
+                    "type": "dict",
+                    "label": "u1.__dict__ (+лишняя RAM)",
+                    "entries": [
+                      {
+                        "key": "'name'",
+                        "value": "'Ульрик'"
+                      },
+                      {
+                        "key": "'age'",
+                        "value": 30
+                      }
+                    ]
+                  },
+                  {
+                    "id": "0xAA2",
+                    "type": "object",
+                    "className": "With_slots",
+                    "label": "u2 (слоты)",
+                    "attrs": [
+                      {
+                        "key": "name",
+                        "value": "'Ульрик'"
+                      },
+                      {
+                        "key": "age",
+                        "value": 30
+                      }
+                    ]
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 10,
+                "explanation": "У u1 есть __dict__ (True), у u2 его нет (False).",
+                "vars": [
+                  {
+                    "name": "smaller",
+                    "value": "True"
+                  }
+                ],
+                "heap": [],
+                "stdout": [
+                  "True True False"
+                ]
+              }
+            ]
+          },
+          "traps": [
+            {
+              "id": "adonin-12-t1",
+              "title": "Лишний атрибут на объекте со __slots__",
+              "question": "Что случится при попытке записать u2.weapon = 'Меч'?",
+              "code": "class With_slots:\n    __slots__ = ('name', 'age')\n    def __init__(self, n, a): self.name, self.age = n, a\nu2 = With_slots('Ульрик', 30)\nu2.weapon = 'Меч'",
+              "output": "AttributeError: 'With_slots' object has no attribute 'weapon'",
+              "explanation": "__slots__ фиксирует список разрешённых полей. Добавьте 'weapon' в кортеж __slots__, если оно нужно.",
+              "fixCode": "__slots__ = ('name', 'age', 'weapon')"
+            },
+            {
+              "id": "adonin-12-t2",
+              "title": "Наследник класса со __slots__ снова заводит __dict__",
+              "question": "Почему у дочернего объекта вдруг появился __dict__?",
+              "code": "class Base:\n    __slots__ = ('x',)\nclass Child(Base):\n    pass\nprint(hasattr(Child(), '__dict__'))",
+              "output": "True",
+              "explanation": "Дочерний класс не наследует запрет на __dict__ автоматически — нужно явно указать __slots__ = () в Child.",
+              "fixCode": "class Child(Base):\n    __slots__ = ()"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Адонин-4",
+      "title": "Адонин (Гл. 17–18, 20–22) — Тесты, GIL/asyncio, сериализация и SQL-транзакции",
+      "description": "Примеры из книги Адонина: unittest и TDD, GIL/asyncio («официант и кухня»), JSON/datetime и SQL-транзакции ACID.",
+      "lessons": [
+        {
+          "id": "adonin-13-modules-unittest-tdd",
+          "title": "Модули, unittest и цикл TDD",
+          "subtitle": "Адонин, Гл. 17–18: if __name__ == '__main__', summa/subtract и автотесты",
+          "theory": {
+            "keyIdea": "TDD (разработка через тестирование) идёт по кругу: Красный (сначала пишем падающий тест) → Зелёный (пишем минимальный код) → Рефакторинг (улучшаем код при зелёных тестах).",
+            "sections": [
+              {
+                "heading": "Простыми словами (Адонин, Гл. 17–18)",
+                "text": "Файл Python — это модуль, который можно импортировать в другой файл. Код внутри `if __name__ == '__main__':` запускается только при прямом запуске файла, а не при импорте.\nПирамида тестирования: много быстрых модульных (unit) тестов внизу, меньше интеграционных в середине и немного сквозных системных наверху."
+              },
+              {
+                "heading": "Пример из книги с разбором",
+                "text": "Листинги 18.6–18.7 из книги Адонина — функции summa/subtract и модульный тест unittest.TestCase:",
+                "code": "import unittest\n\ndef summa(a, b): return a + b\ndef subtract(a, b): return a - b\n\nclass TestFunctions(unittest.TestCase):\n    def test_summa(self):\n        self.assertEqual(summa(2, 3), 5)\n    def test_subtract(self):\n        self.assertEqual(subtract(10, 4), 6)"
+              },
+              {
+                "heading": "Под капотом и важные нюансы",
+                "text": "• Встроенный unittest не требует установки сторонних пакетов — именно на нём написаны все 12 тестов в my_rag_service/tests/test_service.py!\n• Для дробных float нельзя писать assertEqual(0.1 + 0.2, 0.3) — используйте assertAlmostEqual или Decimal."
+              },
+              {
+                "heading": "Ошибки новичка и самопроверка",
+                "text": "Ошибка 1: брать условие assert в скобки assert (x == 5, 'текст') — непустой кортеж всегда истинен, тест МОЛЧА пройдёт!\nОшибка 2: тестировать всё вместе в одном огромном тесте вместо проверки крайних случаев.\nСамопроверка: какие 3 шага включает цикл TDD? (Ответ: Красный тест → Зелёный код → Рефакторинг.)"
+              }
+            ]
+          },
+          "debugger": {
+            "title": "Прогон мини-теста summa и subtract",
+            "code": [
+              "def summa(a, b): return a + b",
+              "def subtract(a, b): return a - b",
+              "results = {}",
+              "results['sum'] = (summa(2, 3) == 5)",
+              "results['sub'] = (subtract(10, 4) == 6)",
+              "passed = sum(results.values())",
+              "print(passed, 'of', len(results))"
+            ],
+            "steps": [
+              {
+                "line": 3,
+                "explanation": "Готовим словарь результатов прогона тестов (0xAB0).",
+                "vars": [
+                  {
+                    "name": "results",
+                    "ref": "0xAB0",
+                    "changed": true
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xAB0",
+                    "type": "dict",
+                    "label": "results",
+                    "entries": [],
+                    "changed": true
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 4,
+                "explanation": "Модульный тест summa(2, 3) == 5 прошёл (True).",
+                "vars": [
+                  {
+                    "name": "results",
+                    "ref": "0xAB0"
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xAB0",
+                    "type": "dict",
+                    "label": "results",
+                    "entries": [
+                      {
+                        "key": "'sum'",
+                        "value": "True"
+                      }
+                    ],
+                    "changed": true,
+                    "changedKeys": [
+                      "'sum'"
+                    ]
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 5,
+                "explanation": "Модульный тест subtract(10, 4) == 6 тоже прошёл (True).",
+                "vars": [
+                  {
+                    "name": "results",
+                    "ref": "0xAB0"
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xAB0",
+                    "type": "dict",
+                    "label": "results",
+                    "entries": [
+                      {
+                        "key": "'sum'",
+                        "value": "True"
+                      },
+                      {
+                        "key": "'sub'",
+                        "value": "True"
+                      }
+                    ],
+                    "changed": true,
+                    "changedKeys": [
+                      "'sub'"
+                    ]
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 6,
+                "explanation": "В Python True == 1, поэтому sum(results.values()) даёт число зелёных тестов: 2.",
+                "vars": [
+                  {
+                    "name": "passed",
+                    "value": "2",
+                    "changed": true
+                  },
+                  {
+                    "name": "results",
+                    "ref": "0xAB0"
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xAB0",
+                    "type": "dict",
+                    "label": "results",
+                    "entries": [
+                      {
+                        "key": "'sum'",
+                        "value": "True"
+                      },
+                      {
+                        "key": "'sub'",
+                        "value": "True"
+                      }
+                    ]
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 7,
+                "explanation": "Все тесты зелёные: 2 of 2.",
+                "vars": [
+                  {
+                    "name": "passed",
+                    "value": "2"
+                  }
+                ],
+                "heap": [],
+                "stdout": [
+                  "2 of 2"
+                ]
+              }
+            ]
+          },
+          "traps": [
+            {
+              "id": "adonin-13-t1",
+              "title": "Непустой кортеж (False, 'ошибка') всегда True!",
+              "question": "Почему условие в скобках с запятой никогда не срабатывает как ошибка?",
+              "code": "cond = (2 + 2 == 5, 'ошибка')\nprint(bool(cond))",
+              "output": "True",
+              "explanation": "Если написать assert (2 + 2 == 5, 'ошибка'), Python проверит истинность непустого кортежа из 2 элементов, а не сравнение! Пишите без скобок: assert 2 + 2 == 5, 'ошибка'.",
+              "fixCode": "assert 2 + 2 == 5, 'ошибка'"
+            },
+            {
+              "id": "adonin-13-t2",
+              "title": "assertEqual(0.1 + 0.2, 0.3) падает на float",
+              "question": "Что вернёт прямое сравнение 0.1 + 0.2 == 0.3 в тесте?",
+              "code": "print(0.1 + 0.2 == 0.3)",
+              "output": "False",
+              "explanation": "Двоичный float хранит 0.1 и 0.2 приближённо. В тестах используйте assertAlmostEqual(0.1 + 0.2, 0.3) или Decimal.",
+              "fixCode": "self.assertAlmostEqual(0.1 + 0.2, 0.3)"
+            }
+          ]
+        },
+        {
+          "id": "adonin-14-threading-gil-asyncio",
+          "title": "Потоки, Lock, GIL и асинхронность asyncio («Официант и кухня»)",
+          "subtitle": "Адонин, Гл. 20: однополосная дорога GIL, Lock и asyncio.gather",
+          "theory": {
+            "keyIdea": "GIL пускает к байт-коду Python только один поток за раз. Для тяжёлых вычислений нужны процессы (multiprocessing), а для ожидания сети и LLM API — асинхронность async/await и asyncio.gather!",
+            "sections": [
+              {
+                "heading": "Простыми словами (Адонин, Гл. 20)",
+                "text": "Две знаменитые аналогии из книги Адонина:\n• GIL = однополосная дорога с регулировщиком (Гл. 20.4): машин-потоков много, но проезжает строго одна за раз.\n• asyncio = официант и кухня (Гл. 20.5): официант передал заказ на кухню (await) и, не простаивая у плиты, сразу идёт обслуживать следующий столик!"
+              },
+              {
+                "heading": "Пример из книги с разбором",
+                "text": "Асинхронная загрузка нескольких задач одновременно через asyncio.gather (Гл. 20.5) и защита счётчика threading.Lock (Листинг 20.8):",
+                "code": "import asyncio\n\nasync def fetch(name):\n    await asyncio.sleep(0)  # отдаём управление event loop\n    return f'ok:{name}'\n\nasync def main():\n    res = await asyncio.gather(fetch('docs'), fetch('api'))\n    print(res)  # ['ok:docs', 'ok:api']\n\nasyncio.run(main())"
+              },
+              {
+                "heading": "Под капотом и важные нюансы",
+                "text": "• Цикл событий (event loop) переключается между задачами только в точках await.\n• В FastAPI асинхронные ручки позволяют одному серверу обслуживать сотни ожидающих запросов к LLM одновременно без блокировки.\n• Если несколько потоков меняют общую переменную, оборачивайте изменение в `with lock:` (защита от гонки данных)."
+              },
+              {
+                "heading": "Ошибки новичка и самопроверка",
+                "text": "Ошибка 1: вызвать async-функцию без await — код НЕ запустится, вернётся просто объект coroutine.\nОшибка 2: написать `await f(); await g()` подряд — они пойдут по очереди вместо параллельного asyncio.gather(f(), g()).\nСамопроверка: что лучше для 50 HTTP-запросов к API нейросети — потоки, asyncio или один синхронный цикл? (Ответ: asyncio с gather.)"
+              }
+            ]
+          },
+          "debugger": {
+            "title": "Event Loop и asyncio.gather(docs, api)",
+            "code": [
+              "import asyncio",
+              "events = []",
+              "async def fetch(name):",
+              "    events.append('start:' + name)",
+              "    await asyncio.sleep(0)",
+              "    events.append('done:' + name)",
+              "    return name",
+              "async def main():",
+              "    return await asyncio.gather(fetch('A'), fetch('B'))",
+              "out = asyncio.run(main())",
+              "print(out, events)"
+            ],
+            "steps": [
+              {
+                "line": 10,
+                "explanation": "asyncio.run(main()) запускает цикл событий (event loop) и ставит две задачи A и B.",
+                "vars": [
+                  {
+                    "name": "events",
+                    "ref": "0xAC0",
+                    "changed": true
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xAC0",
+                    "type": "list",
+                    "label": "events",
+                    "items": [],
+                    "changed": true
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 5,
+                "explanation": "Задача A стартует ('start:A'), доходит до await и отдаёт ход официанту (event loop)!",
+                "vars": [
+                  {
+                    "name": "events",
+                    "ref": "0xAC0"
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xAC0",
+                    "type": "list",
+                    "label": "events",
+                    "items": [
+                      "'start:A'"
+                    ],
+                    "changed": true,
+                    "changedIndices": [
+                      0
+                    ]
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 4,
+                "explanation": "Пока A ждёт, event loop сразу запускает задачу B ('start:B'), затем добирает обе ('done:A', 'done:B').",
+                "vars": [
+                  {
+                    "name": "events",
+                    "ref": "0xAC0"
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xAC0",
+                    "type": "list",
+                    "label": "events",
+                    "items": [
+                      "'start:A'",
+                      "'start:B'",
+                      "'done:A'",
+                      "'done:B'"
+                    ],
+                    "changed": true,
+                    "changedIndices": [
+                      1,
+                      2,
+                      3
+                    ]
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 11,
+                "explanation": "gather() собрал результаты в исходном порядке ['A', 'B']! Переключение было видно по start:A → start:B.",
+                "vars": [
+                  {
+                    "name": "out",
+                    "ref": "0xAC1",
+                    "changed": true
+                  },
+                  {
+                    "name": "events",
+                    "ref": "0xAC0"
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xAC0",
+                    "type": "list",
+                    "label": "events",
+                    "items": [
+                      "'start:A'",
+                      "'start:B'",
+                      "'done:A'",
+                      "'done:B'"
+                    ]
+                  },
+                  {
+                    "id": "0xAC1",
+                    "type": "list",
+                    "label": "out",
+                    "items": [
+                      "'A'",
+                      "'B'"
+                    ],
+                    "changed": true
+                  }
+                ],
+                "stdout": [
+                  "['A', 'B'] ['start:A', 'start:B', 'done:A', 'done:B']"
+                ]
+              }
+            ]
+          },
+          "traps": [
+            {
+              "id": "adonin-14-t1",
+              "title": "Вызов async-функции без await не запускает её тело",
+              "question": "Что попадёт в список ran, если забыть await?",
+              "code": "import asyncio\nran = []\nasync def task(): ran.append(1)\ncoro = task()\nprint(len(ran), type(coro).__name__)\ncoro.close()",
+              "output": "0 coroutine",
+              "explanation": "Вызов async def создаёт только объект корутины. Чтобы код реально выполнился, нужен await или asyncio.run().",
+              "fixCode": "asyncio.run(task())"
+            },
+            {
+              "id": "adonin-14-t2",
+              "title": "Два await подряд идут строго по очереди",
+              "question": "Как изменится порядок событий при await f('A'); await f('B')?",
+              "code": "import asyncio\nev = []\nasync def f(n):\n    ev.append('s:' + n); await asyncio.sleep(0); ev.append('e:' + n)\nasync def main():\n    await f('A'); await f('B')\nasyncio.run(main())\nprint(ev)",
+              "output": "['s:A', 'e:A', 's:B', 'e:B']",
+              "explanation": "Задача B даже не стартовала, пока A не завершилась! Для одновременного ожидания используйте asyncio.gather(f('A'), f('B')).",
+              "fixCode": "await asyncio.gather(f('A'), f('B'))"
+            }
+          ]
+        },
+        {
+          "id": "adonin-15-serialization-json-pickle",
+          "title": "Сериализация: json vs pickle, datetime и циклы",
+          "subtitle": "Адонин, Гл. 21: безопасный JSON, isoformat() и ловушки сериализации",
+          "theory": {
+            "keyIdea": "Сериализация превращает объекты Python в текст/байты для файла или сети. Для данных извне всегда выбирайте безопасный json (pickle умеет выполнять произвольный код!), а datetime сохраняйте через .isoformat().",
+            "sections": [
+              {
+                "heading": "Простыми словами (Адонин, Гл. 21)",
+                "text": "Оперативная память (RAM) пропадает при выключении программы, а по сети можно передавать только байты и строки.\njson.dumps() превращает словарь в JSON-строку, json.loads() — обратно. Несериализуемые типы вроде datetime переводят в строку формата ISO (Гл. 21.3)."
+              },
+              {
+                "heading": "Пример из книги с разбором",
+                "text": "Пример сериализации даты встречи из главы 21.3 книги Адонина:",
+                "code": "import datetime, json\ndata = {\n    'event': 'Meeting',\n    'date': datetime.datetime(2025, 1, 15, 10, 0).isoformat()\n}\njson_string = json.dumps(data)\nloaded = json.loads(json_string)\ndt = datetime.datetime.fromisoformat(loaded['date'])\nprint(dt)"
+              },
+              {
+                "heading": "Под капотом и важные нюансы",
+                "text": "• В JSON ключами могут быть только строки: {1: 'a'} после dumps/loads превратится в {'1': 'a'}!\n• pickle сохраняет почти любые классы Python, но НЕ совместим между версиями и смертельно опасен на чужих файлах (удалённое выполнение кода).\n• В my_rag_service метаданные и векторы чанков хранятся в SQLite именно как безопасные JSON-строки."
+              },
+              {
+                "heading": "Ошибки новичка и самопроверка",
+                "text": "Ошибка 1: передавать datetime или set прямо в json.dumps() — получите TypeError: not JSON serializable.\nОшибка 2: открывать чужой файл через pickle.loads() — критическая уязвимость безопасности!\nСамопроверка: что вернёт json.loads(json.dumps({1: 'ok'}))? (Ответ: {'1': 'ok'} — ключ стал строкой.)"
+              }
+            ]
+          },
+          "debugger": {
+            "title": "Сериализация datetime в JSON и обратно",
+            "code": [
+              "import datetime, json",
+              "dt = datetime.datetime(2025, 1, 15, 10, 0)",
+              "data = {'event': 'Meeting', 'date': dt.isoformat()}",
+              "raw = json.dumps(data)",
+              "loaded = json.loads(raw)",
+              "restored = datetime.datetime.fromisoformat(loaded['date'])",
+              "print(loaded['event'], restored.year, restored.month, restored.day)"
+            ],
+            "steps": [
+              {
+                "line": 3,
+                "explanation": "Переводим datetime в строку '2025-01-15T10:00:00' через .isoformat(), чтобы JSON смог её сохранить.",
+                "vars": [
+                  {
+                    "name": "data",
+                    "ref": "0xAD0",
+                    "changed": true
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xAD0",
+                    "type": "dict",
+                    "label": "data",
+                    "entries": [
+                      {
+                        "key": "'event'",
+                        "value": "'Meeting'"
+                      },
+                      {
+                        "key": "'date'",
+                        "value": "'2025-01-15T10:00:00'"
+                      }
+                    ],
+                    "changed": true
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 4,
+                "explanation": "json.dumps(data) превращает словарь Python в плоскую строку raw, готовую для сети или файла.",
+                "vars": [
+                  {
+                    "name": "raw",
+                    "value": "'{\"event\": \"Meeting\", ...}'",
+                    "changed": true
+                  }
+                ],
+                "heap": [],
+                "stdout": []
+              },
+              {
+                "line": 5,
+                "explanation": "json.loads(raw) восстанавливает новый словарь loaded (0xAD1) из строки.",
+                "vars": [
+                  {
+                    "name": "loaded",
+                    "ref": "0xAD1",
+                    "changed": true
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xAD1",
+                    "type": "dict",
+                    "label": "loaded",
+                    "entries": [
+                      {
+                        "key": "'event'",
+                        "value": "'Meeting'"
+                      },
+                      {
+                        "key": "'date'",
+                        "value": "'2025-01-15T10:00:00'"
+                      }
+                    ],
+                    "changed": true
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 7,
+                "explanation": "fromisoformat() вернул полноценный объект datetime: Meeting 2025 1 15.",
+                "vars": [
+                  {
+                    "name": "loaded",
+                    "ref": "0xAD1"
+                  },
+                  {
+                    "name": "restored",
+                    "value": "datetime(2025,1,15)",
+                    "changed": true
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xAD1",
+                    "type": "dict",
+                    "label": "loaded",
+                    "entries": [
+                      {
+                        "key": "'event'",
+                        "value": "'Meeting'"
+                      },
+                      {
+                        "key": "'date'",
+                        "value": "'2025-01-15T10:00:00'"
+                      }
+                    ]
+                  }
+                ],
+                "stdout": [
+                  "Meeting 2025 1 15"
+                ]
+              }
+            ]
+          },
+          "traps": [
+            {
+              "id": "adonin-15-t1",
+              "title": "JSON превращает числовой ключ словаря в строку",
+              "question": "Почему проверка 1 in restored возвращает False?",
+              "code": "import json\nrestored = json.loads(json.dumps({1: 'a'}))\nprint(1 in restored, '1' in restored)",
+              "output": "False True",
+              "explanation": "По стандарту JSON ключи объектов — исключительно строки. После десериализации ключ 1 стал '1'.",
+              "fixCode": "restored = {int(k): v for k, v in json.loads(raw).items()}"
+            },
+            {
+              "id": "adonin-15-t2",
+              "title": "Циклическая ссылка ломает json.dumps",
+              "question": "Что случится, если список содержит ссылку сам на себя?",
+              "code": "import json\na = []\na.append(a)\ntry:\n    json.dumps(a)\nexcept ValueError as e:\n    print(e)",
+              "output": "Circular reference detected",
+              "explanation": "JSON — древовидный формат, он не умеет кодировать бесконечные циклы ссылок (Гл. 21.3 Адонина).",
+              "fixCode": "# Храните ссылки по строковому ID вместо прямой вложенности"
+            }
+          ]
+        },
+        {
+          "id": "adonin-16-sql-transactions-security",
+          "title": "Базы данных SQL, транзакции ACID и защита от инъекций",
+          "subtitle": "Адонин, Гл. 22: BEGIN/COMMIT/ROLLBACK и параметризованные запросы (?)",
+          "theory": {
+            "keyIdea": "Транзакция выполняет группу SQL-операций как единое целое («всё или ничего»): при сбое ROLLBACK откатывает изменения! А подстановка параметров через ? полностью защищает от SQL-инъекций.",
+            "sections": [
+              {
+                "heading": "Простыми словами (Адонин, Гл. 22)",
+                "text": "Пример банковского перевода (Гл. 22.5): списать деньги со счёта A и зачислить на счёт B. Если свет погас посередине, без транзакции деньги просто испарятся!\nACID: Atomicity (всё или ничего), Consistency (целостность правил), Isolation (изоляция параллельных транзакций), Durability (надёжное сохранение на диск)."
+              },
+              {
+                "heading": "Пример из книги с разбором",
+                "text": "Листинг 22.21 из книги Адонина — транзакция в sqlite3 с откатом ROLLBACK и безопасными параметрами (?):",
+                "code": "import sqlite3\nconn = sqlite3.connect(':memory:')\nconn.isolation_level = None  # явное управление транзакцией\nconn.execute('CREATE TABLE acc (id TEXT, bal INT)')\nconn.execute('INSERT INTO acc VALUES (?, ?), (?, ?)', ('A', 100, 'B', 50))\ntry:\n    conn.execute('BEGIN TRANSACTION')\n    conn.execute('UPDATE acc SET bal = bal - 40 WHERE id = ?', ('A',))\n    raise RuntimeError('сбой сети!')\n    conn.execute('COMMIT')\nexcept Exception:\n    conn.execute('ROLLBACK')  # деньги вернулись на счёт A!\nprint(conn.execute('SELECT id, bal FROM acc').fetchall())"
+              },
+              {
+                "heading": "Под капотом и важные нюансы",
+                "text": "• В Python 3.12 для явного BEGIN TRANSACTION в sqlite3 нужно задать conn.isolation_level = None.\n• Никогда не склеивайте пользовательский ввод в SQL f-строкой (f\"WHERE name = '{u}'\") — это SQL-инъекция (Гл. 22.6).\n• В my_rag_service файл app/ingest.py использует параметризованный SQLite INSERT OR IGNORE с (?, ?, ...) для безопасного хранения чанков."
+              },
+              {
+                "heading": "Ошибки новичка и самопроверка",
+                "text": "Ошибка 1: использовать f-строку в SQL — ввод \"' OR '1'='1\" раскроет все записи таблицы.\nОшибка 2: забыть ROLLBACK при ошибке или commit() после вставки — данные либо зависнут, либо потеряются.\nСамопроверка: что останется на счёте A (было 100) после списания 40 и ROLLBACK? (Ответ: 100 — вся транзакция отменена.)"
+              }
+            ]
+          },
+          "debugger": {
+            "title": "Транзакция SQLite: сбой и откат ROLLBACK",
+            "code": [
+              "import sqlite3",
+              "conn = sqlite3.connect(':memory:')",
+              "conn.isolation_level = None",
+              "conn.execute('CREATE TABLE acc (id TEXT, bal INT)')",
+              "conn.execute('INSERT INTO acc VALUES (?, ?), (?, ?)', ('A', 100, 'B', 50))",
+              "conn.execute('BEGIN TRANSACTION')",
+              "conn.execute('UPDATE acc SET bal = bal - 40 WHERE id = ?', ('A',))",
+              "conn.execute('ROLLBACK')",
+              "rows = conn.execute('SELECT id, bal FROM acc ORDER BY id').fetchall()",
+              "print(rows)"
+            ],
+            "steps": [
+              {
+                "line": 5,
+                "explanation": "Заполняем таблицу счетов: A = 100, B = 50 (безопасные параметры ?).",
+                "vars": [
+                  {
+                    "name": "DB",
+                    "ref": "0xAE0",
+                    "changed": true
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xAE0",
+                    "type": "dict",
+                    "label": "таблица acc",
+                    "entries": [
+                      {
+                        "key": "'A'",
+                        "value": 100
+                      },
+                      {
+                        "key": "'B'",
+                        "value": 50
+                      }
+                    ],
+                    "changed": true
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 7,
+                "explanation": "Внутри BEGIN TRANSACTION временно списали 40 со счёта A (60), но COMMIT ещё не выполнен!",
+                "vars": [
+                  {
+                    "name": "DB",
+                    "ref": "0xAE0"
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xAE0",
+                    "type": "dict",
+                    "label": "acc (не зафиксировано)",
+                    "entries": [
+                      {
+                        "key": "'A'",
+                        "value": 60
+                      },
+                      {
+                        "key": "'B'",
+                        "value": 50
+                      }
+                    ],
+                    "changed": true,
+                    "changedKeys": [
+                      "'A'"
+                    ]
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 8,
+                "explanation": "Произошёл сбой — выполняем ROLLBACK! База полностью откатывает A обратно к 100.",
+                "vars": [
+                  {
+                    "name": "DB",
+                    "ref": "0xAE0"
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xAE0",
+                    "type": "dict",
+                    "label": "acc (после ROLLBACK)",
+                    "entries": [
+                      {
+                        "key": "'A'",
+                        "value": 100
+                      },
+                      {
+                        "key": "'B'",
+                        "value": 50
+                      }
+                    ],
+                    "changed": true,
+                    "changedKeys": [
+                      "'A'"
+                    ]
+                  }
+                ],
+                "stdout": []
+              },
+              {
+                "line": 10,
+                "explanation": "Ни копейки не пропало: [('A', 100), ('B', 50)].",
+                "vars": [
+                  {
+                    "name": "rows",
+                    "ref": "0xAE1",
+                    "changed": true
+                  }
+                ],
+                "heap": [
+                  {
+                    "id": "0xAE1",
+                    "type": "list",
+                    "label": "rows",
+                    "items": [
+                      "('A', 100)",
+                      "('B', 50)"
+                    ],
+                    "changed": true
+                  }
+                ],
+                "stdout": [
+                  "[('A', 100), ('B', 50)]"
+                ]
+              }
+            ]
+          },
+          "traps": [
+            {
+              "id": "adonin-16-t1",
+              "title": "SQL-инъекция через f-строку возвращает все строки!",
+              "question": "Сколько строк вернёт уязвимый запрос для user = \"' OR '1'='1\"?",
+              "code": "import sqlite3\nc = sqlite3.connect(':memory:')\nc.execute('CREATE TABLE u (name TEXT)')\nc.executemany('INSERT INTO u VALUES (?)', [('alice',), ('admin',)])\nuser = \"' OR '1'='1\"\nprint(len(c.execute(f\"SELECT * FROM u WHERE name = '{user}'\").fetchall()))",
+              "output": "2",
+              "explanation": "f-строка вклеила SQL-оператор OR '1'='1' прямо в запрос — условие стало истинным для всех пользователей! Всегда используйте (?)",
+              "fixCode": "c.execute('SELECT * FROM u WHERE name = ?', (user,)).fetchall()"
+            },
+            {
+              "id": "adonin-16-t2",
+              "title": "Забытый commit() теряет данные при закрытии соединения",
+              "question": "Сколько строк окажется в базе после повторного открытия?",
+              "code": "import sqlite3, tempfile, os\nfd, p = tempfile.mkstemp(suffix='.db'); os.close(fd)\nc = sqlite3.connect(p)\nc.execute('CREATE TABLE t (x INT)')\nc.execute('INSERT INTO t VALUES (1)')\nc.close()\nc2 = sqlite3.connect(p)\nprint(c2.execute('SELECT COUNT(*) FROM t').fetchone()[0])\nc2.close(); os.unlink(p)",
+              "output": "0",
+              "explanation": "Без c.commit() (или блока with c:) вставка остаётся в откатываемой транзакции и исчезает при закрытии файла.",
+              "fixCode": "with sqlite3.connect(p) as c:\n    c.execute('INSERT INTO t VALUES (1)')"
+            }
+          ]
+        }
+      ]
     }
   ]
 }
@@ -33398,7 +36585,8 @@
         'Числа и random',
         'ООП и приоритеты',
         'ИИ-агенты и RAG',
-        'Архитектура ИИ-сервиса'
+        'Архитектура ИИ-сервиса',
+        'Книга Адонина (2025)'
       ];
 
       var CHEAT_SHEET_DATA = [
@@ -33660,6 +36848,62 @@
           title: 'RAG Eval: Recall@K, Faithfulness, Latency и Cost',
           desc: 'Не оценивайте сервис «на глаз». Соберите 20–50 эталонных вопросов и измеряйте: попал ли нужный чанк в топ-K (Recall@K), опирается ли ответ на контекст (Faithfulness) и цену запроса в Decimal.',
           code: 'recall_at_3 = hits / len(eval_set)   # цель >= 0.85\n# Разделяйте ошибки: не нашёл Retriever vs сфантазировала LLM'
+        },
+        {
+          id: 'cs-adonin-regex',
+          cat: 'Книга Адонина (2025)',
+          title: 'Строки, срезы и регулярные выражения (r"\\b...\\b")',
+          desc: 'Индексы строк начинаются с 0 (как номера домов). Для regex всегда ставьте префикс r перед строкой, иначе \\b станет Backspace!',
+          code: 'import re\ntext = "хлеб пшеничный, хлеб ржаной, хлебный"\nprint(len(re.findall(r"\\bхлеб\\b", text)))  # 2'
+        },
+        {
+          id: 'cs-adonin-zip-rec',
+          cat: 'Книга Адонина (2025)',
+          title: 'zip, enumerate, for...else и рекурсия',
+          desc: 'zip() склеивает списки по короткому (или strict=True). else после for срабатывает только без break. В рекурсии обязателен базовый случай n <= 1.',
+          code: 'slovar = dict(zip(["Иван", "Демид"], [85, 92]))\ndef fact(n): return 1 if n <= 1 else n * fact(n - 1)'
+        },
+        {
+          id: 'cs-adonin-exc-prop',
+          cat: 'Книга Адонина (2025)',
+          title: 'Свои исключения (Exception) и @property',
+          desc: 'Узкие исключения ставят выше except Exception. В @x.setter пишите в self._x, а не self.x (иначе RecursionError).',
+          code: 'class InsufficientFundsError(Exception): pass\n@property\ndef radius(self): return self._radius\n@radius.setter\ndef radius(self, v):\n    if v <= 0: raise ValueError("r > 0")\n    self._radius = v'
+        },
+        {
+          id: 'cs-adonin-dunder',
+          cat: 'Книга Адонина (2025)',
+          title: 'Специальные методы: __add__, __repr__, __missing__, with',
+          desc: '__add__ возвращает новый объект. Контейнеры [obj] используют __repr__. В __exit__ возвращайте False, чтобы не глотать ошибки.',
+          code: 'class Slovar(dict):\n    def __missing__(self, k): return f"Нет ключа {k}"\nclass Res:\n    def __enter__(self): return self\n    def __exit__(self, et, ev, tb): return False'
+        },
+        {
+          id: 'cs-adonin-oop-slots',
+          cat: 'Книга Адонина (2025)',
+          title: 'Наследование, super(), полиморфизм и __slots__',
+          desc: 'super() вызывает метод родителя. __slots__ убирает __dict__ и экономит RAM (наследнику нужен __slots__ = ()).',
+          code: 'class WithSlots:\n    __slots__ = ("name", "age")\n    def __init__(self, n, a): self.name, self.age = n, a'
+        },
+        {
+          id: 'cs-adonin-tdd',
+          cat: 'Книга Адонина (2025)',
+          title: 'Тестирование unittest и цикл TDD',
+          desc: 'TDD: Красный тест → Зелёный код → Рефакторинг. Не берите условие assert в скобки и сравнивайте float через assertAlmostEqual.',
+          code: 'import unittest\nclass T(unittest.TestCase):\n    def test_sum(self): self.assertEqual(2 + 3, 5)'
+        },
+        {
+          id: 'cs-adonin-gil-async',
+          cat: 'Книга Адонина (2025)',
+          title: 'threading.Lock, GIL и asyncio («официант и кухня»)',
+          desc: 'GIL пропускает 1 поток к байт-коду за раз. Для сети и LLM API используйте async/await и asyncio.gather() вместо await подряд.',
+          code: 'import asyncio\nasync def main():\n    res = await asyncio.gather(fetch("A"), fetch("B"))'
+        },
+        {
+          id: 'cs-adonin-ser-sql',
+          cat: 'Книга Адонина (2025)',
+          title: 'Сериализация JSON/datetime и SQL ACID (ROLLBACK + ?)',
+          desc: 'Внешние данные читайте только через json (не pickle!). Даты храните через .isoformat(). В SQL используйте (?) и BEGIN/COMMIT/ROLLBACK.',
+          code: 'raw = json.dumps({"dt": dt.isoformat()})\nconn.execute("UPDATE acc SET bal = bal - ? WHERE id = ?", (40, "A"))'
         }
       ];
 
@@ -33720,7 +36964,11 @@
         { id: 'RAG', title: 'RAG: поиск контекста для LLM', desc: 'Чанкинг с перекрытием, инвертированный индекс, косинусное сходство, бюджет токенов, RRF и reranking' },
         { id: 'Агенты', title: 'ИИ-агенты и Tool Calling', desc: 'Реестр инструментов, цикл ReAct, память, планировщик и защита от Prompt Injection' },
         { id: 'Продв+', title: 'Инженерный Python (yield, @retry, SQLite)', desc: 'Исключения try/except/finally, стриминг yield, декораторы и локальная БД JSON/SQLite' },
-        { id: 'Проект', title: 'Свой ИИ-сервис от кода до RAG-агента', desc: '6 этапов продакшн-цепочки: схема API, RAG-БД, гибридный поиск, агент, кэш/Rate Limit, Eval и деплой' }
+        { id: 'Проект', title: 'Свой ИИ-сервис от кода до RAG-агента', desc: '6 этапов продакшн-цепочки: схема API, RAG-БД, гибридный поиск, агент, кэш/Rate Limit, Eval и деплой' },
+        { id: 'Адонин-1', title: 'Адонин (Гл. 3–7, 9, 11): база, Regex и рекурсия', desc: 'Объекты, bool, регулярные выражения r"\\bхлеб\\b", zip/enumerate, for...else и рекурсия' },
+        { id: 'Адонин-2', title: 'Адонин (Гл. 12–14): исключения, @property, декораторы', desc: 'Свой InsufficientFundsError, утюг Flatiron, Circle (@property) и цепочка декораторов' },
+        { id: 'Адонин-3', title: 'Адонин (Гл. 15–16): dunder, super(), __slots__', desc: 'Coordinates, Slovar.__missing__, Resource (with), Ульрик/animal_sound и экономия RAM' },
+        { id: 'Адонин-4', title: 'Адонин (Гл. 17–18, 20–22): TDD, GIL/asyncio, JSON, SQL', desc: 'unittest/TDD, потоки и asyncio.gather, JSON/datetime и SQL-транзакции ACID' }
       ];
 
       var MODULE_44_TEMPLATE = {
@@ -37453,8 +40701,8 @@
         {
           id: 'phase-1',
           title: 'Фаза 1. Матрицы и структура данных',
-          subtitle: 'Проходите в курсе: модули 4.3 – 4.7',
-          modules: ['4.3', '4.4', '4.5', '4.6', '4.7'],
+          subtitle: 'Проходите в курсе: 4.3 – 4.7 и Адонин-1',
+          modules: ['4.3', '4.4', '4.5', '4.6', '4.7', 'Адонин-1'],
           stageIdx: 2,
           stageLabel: 'Этап 03 · Поиск',
           unlockConcept: 'Эмбеддинги документов хранятся как матрица N×D (N чанков по D чисел). Индексы (i, j), обходы, срезы и работа с треугольником i < j — это фундамент векторного поиска и удаления дубликатов.',
@@ -37483,8 +40731,8 @@
         {
           id: 'phase-4',
           title: 'Фаза 4. Точность, функции **args, файлы и ООП',
-          subtitle: 'Проходите в курсе: 12.1, 13.1, 15.1, 15.4, 17.2, ООП',
-          modules: ['12.1', '13.1', '15.1', '15.4', '17.2', 'ООП'],
+          subtitle: 'Проходите в курсе: 12.1–17.2, ООП, Адонин-2–3',
+          modules: ['12.1', '13.1', '15.1', '15.4', '17.2', 'ООП', 'Адонин-2', 'Адонин-3'],
           stageIdx: 1,
           stageLabel: 'Этап 02 · RAG-БД',
           unlockConcept: 'Файлы with open() загружают базу знаний; функции как объекты и **kwargs реализуют Tool Calling; ООП инкапсулирует KnowledgeBase и RagAgent; Decimal считает деньги за токены, а seed() делает тесты стабильными.',
@@ -37493,8 +40741,8 @@
         {
           id: 'phase-5',
           title: 'Фаза 5. Инженерный продакшн-Python',
-          subtitle: 'Проходите в курсе: Продв+ и Практикум (Задачи)',
-          modules: ['Продв+', 'Задачи'],
+          subtitle: 'Проходите в курсе: Продв+, Задачи и Адонин-4',
+          modules: ['Продв+', 'Задачи', 'Адонин-4'],
           stageIdx: 4,
           stageLabel: 'Этап 05 · Надёжность',
           unlockConcept: 'Настоящий сервис не падает от сбоя сети и не теряет данные: try/except изолирует ошибки, SQLite хранит чанки на диске, @retry лечит таймауты API, а yield стримит ответ токенами.',
@@ -37535,7 +40783,11 @@
         'RAG': { stageIdx: 2, phaseIdx: 5, badge: 'Этап 03 · Ядро RAG', why: 'Вы уже собираете реальный поисковый движок: чанкинг с overlap, инвертированный индекс, косинус, RRF, контроль токен-бюджета и реранкинг.', step: 'Перенесите код из этих уроков в app/ingest.py и app/retriever.py вашего проекта и проверьте на своих заметках.' },
         'Агенты': { stageIdx: 3, phaseIdx: 5, badge: 'Этап 04 · Оркестратор', why: 'Здесь рождается управляемый ИИ-агент: цикл ReAct, Tool Calling, скользящее окно памяти с защитой system prompt и барьеры Guardrails.', step: 'Соедините HybridRetriever с циклом ReAct и проверьте, что агент блокирует опасные вызовы и цитирует источники [c1].' },
         'Продв+': { stageIdx: 4, phaseIdx: 4, badge: 'Этап 05 · Продакшн', why: 'Исключения, генераторы yield, декоратор @retry и параметризованный SQLite превращают учебный скрипт в отказоустойчивый веб-сервис.', step: 'Сохраните чанки в SQLite, оберните вызов LLM в @retry и переведите выдачу ответа на генератор yield.' },
-        'Проект': { stageIdx: 5, phaseIdx: 5, badge: 'Этап 06 · Финальная сборка', why: 'Это прямая сквозная сборка всех 6 этапов вашего сервиса — от схемы данных до автотестов Recall@K и контейнера Docker.', step: 'Отмечайте пройденные этапы в чек-листе вкладки «План» и прогоняйте сценарии в «Симуляторе».' }
+        'Проект': { stageIdx: 5, phaseIdx: 5, badge: 'Этап 06 · Финальная сборка', why: 'Это прямая сквозная сборка всех 6 этапов вашего сервиса — от схемы данных до автотестов Recall@K и контейнера Docker.', step: 'Отмечайте пройденные этапы в чек-листе вкладки «План» и прогоняйте сценарии в «Симуляторе».' },
+        'Адонин-1': { stageIdx: 1, phaseIdx: 0, badge: 'Адонин · База & Regex', why: 'Регулярные выражения r"\\b...\\b" работают в guardrails.py (фильтр Prompt Injection) и токенизаторе ingest.py, а zip/enumerate — в косинусном сходстве и RRF.', step: 'Используйте raw-строки r"..." в своих фильтрах текста и zip(vec_a, vec_b) при подсчёте сходства.' },
+        'Адонин-2': { stageIdx: 3, phaseIdx: 3, badge: 'Адонин · Защита & Декораторы', why: 'Свои исключения (как ToolSecurityError), инкапсуляция ServiceContainer, @property для валидации и цепочка декораторов (@retry) делают сервис чистым и безопасным.', step: 'Заведите понятный класс ошибки для своей бизнес-логики и проверьте порядок веток except.' },
+        'Адонин-3': { stageIdx: 3, phaseIdx: 3, badge: 'Адонин · ООП & Память', why: 'Менеджеры контекста with (__enter__/__exit__) закрывают файлы/БД, полиморфизм позволяет легко менять провайдера LLM, а __slots__ экономит RAM на миллионах чанков.', step: 'Попробуйте @dataclass(slots=True) для записей чанков и не возвращайте True в __exit__ без причины.' },
+        'Адонин-4': { stageIdx: 5, phaseIdx: 4, badge: 'Адонин · TDD, Async & SQL', why: 'unittest проверяет весь my_rag_service, asyncio.gather ускоряет параллельные вызовы API нейросети, безопасный JSON хранит метаданные, а транзакции ACID берегут SQLite.', step: 'Всегда используйте (?) в SQL, json вместо pickle для внешних данных и asyncio для сетевых запросов.' }
       };
 
       function isLessonStudiedById(modId, lessonId) {
@@ -38116,7 +41368,7 @@
               subPills +
               '<div class="section-card" style="margin-bottom:11px">' +
                 '<div class="progress-top" style="margin-bottom:6px">' +
-                  '<div class="progress-heading-wrap"><span class="progress-heading">Параллельный трек с задачами курса</span><span class="progress-submeta">Изучено ' + totalCourseDone + ' из ' + totalCourseLessons + ' уроков во всех 23 модулях</span></div>' +
+                  '<div class="progress-heading-wrap"><span class="progress-heading">Параллельный трек с задачами курса</span><span class="progress-submeta">Изучено ' + totalCourseDone + ' из ' + totalCourseLessons + ' уроков во всех ' + ((state.course && Array.isArray(state.course.modules)) ? state.course.modules.length : 27) + ' модулях</span></div>' +
                   '<span class="progress-pct">' + overallPct + '%</span>' +
                 '</div>' +
                 '<div class="progress-track" style="margin-bottom:8px"><div class="progress-fill" style="width:' + overallPct + '%"></div></div>' +
@@ -38793,6 +42045,71 @@
       function renderTheoryDiagram(lesson, mod) {
         var mid = mod ? String(mod.id || '') : '';
         var lid = lesson ? String(lesson.id || '') : '';
+
+        if (mid === 'Адонин-3') {
+          return (
+            '<div class="diagram-card">' +
+              '<div class="diagram-head"><span class="diagram-label">Схема (Адонин, Гл. 16) · __slots__ и super()</span></div>' +
+              '<div class="diagram-svg-wrap"><svg class="diagram-svg" viewBox="0 0 340 132" role="img" aria-label="Сравнение Without_slots с __dict__ и With_slots плюс наследование Character к Warrior">' +
+                '<text x="86" y="15" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--coral-text)">Without_slots (объект + __dict__)</text>' +
+                '<rect x="10" y="23" width="60" height="36" rx="6" fill="var(--surface)" stroke="var(--coral-border)" stroke-width="1.3"/>' +
+                '<text x="40" y="38" text-anchor="middle" font-family="monospace" font-size="8.5" font-weight="700" fill="var(--text)">u1</text>' +
+                '<text x="40" y="51" text-anchor="middle" font-family="monospace" font-size="7.5" fill="var(--coral-text)">__dict__ →</text>' +
+                '<line x1="70" y1="41" x2="88" y2="41" stroke="var(--coral)" stroke-width="1.5"/>' +
+                '<rect x="88" y="23" width="76" height="36" rx="6" fill="var(--coral-soft)" stroke="var(--coral)" stroke-width="1.3"/>' +
+                '<text x="126" y="37" text-anchor="middle" font-family="monospace" font-size="7.8" fill="var(--coral-text)">{"name":"Ульрик",</text>' +
+                '<text x="126" y="50" text-anchor="middle" font-family="monospace" font-size="7.8" fill="var(--coral-text)">"age":30}</text>' +
+                '<text x="86" y="79" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--emerald-text)">With_slots (без __dict__)</text>' +
+                '<rect x="20" y="87" width="132" height="32" rx="6" fill="var(--emerald-soft)" stroke="var(--emerald)" stroke-width="1.3"/>' +
+                '<text x="86" y="101" text-anchor="middle" font-family="monospace" font-size="8.2" font-weight="700" fill="var(--emerald-text)">u2: [name][age]</text>' +
+                '<text x="86" y="113" text-anchor="middle" font-size="7.5" fill="var(--text-muted)">фиксированные слоты</text>' +
+                '<line x1="176" y1="10" x2="176" y2="122" stroke="var(--border-strong)" stroke-dasharray="3 3"/>' +
+                '<text x="258" y="15" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--accent-text)">Наследование + super()</text>' +
+                '<rect x="196" y="25" width="124" height="30" rx="6" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.3"/>' +
+                '<text x="258" y="38" text-anchor="middle" font-family="monospace" font-size="8.5" font-weight="700" fill="var(--accent-text)">Character</text>' +
+                '<text x="258" y="49" text-anchor="middle" font-size="7.5" fill="var(--text-muted)">sword_skill()</text>' +
+                '<line x1="258" y1="55" x2="258" y2="83" stroke="var(--teal)" stroke-width="1.6"/>' +
+                '<rect x="218" y="61" width="80" height="15" rx="4" fill="var(--teal-soft)" stroke="var(--teal-border)"/>' +
+                '<text x="258" y="71.5" text-anchor="middle" font-family="monospace" font-size="7.5" font-weight="700" fill="var(--teal-text)">super()</text>' +
+                '<rect x="196" y="84" width="124" height="35" rx="6" fill="var(--teal-soft)" stroke="var(--teal)" stroke-width="1.3"/>' +
+                '<text x="258" y="99" text-anchor="middle" font-family="monospace" font-size="8.5" font-weight="700" fill="var(--teal-text)">Warrior (Ульрик)</text>' +
+                '<text x="258" y="111" text-anchor="middle" font-size="7.5" fill="var(--text)">+ удар двумя мечами</text>' +
+              '</svg></div>' +
+              '<p class="diagram-caption">__slots__ экономит память на тысячах объектов, а super() расширяет метод родителя без дублирования кода.</p>' +
+            '</div>'
+          );
+        }
+
+        if (mid === 'Адонин-4') {
+          return (
+            '<div class="diagram-card">' +
+              '<div class="diagram-head"><span class="diagram-label">Схема (Адонин, Гл. 20 &amp; 22) · GIL vs asyncio · SQL ACID</span></div>' +
+              '<div class="diagram-svg-wrap"><svg class="diagram-svg" viewBox="0 0 340 132" role="img" aria-label="GIL одна полоса против asyncio event loop и транзакция SQL BEGIN COMMIT ROLLBACK">' +
+                '<text x="84" y="15" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--amber-text)">GIL (1 поток за раз)</text>' +
+                '<rect x="12" y="23" width="144" height="24" rx="6" fill="var(--amber-soft)" stroke="var(--amber)" stroke-width="1.2"/>' +
+                '<text x="84" y="38" text-anchor="middle" font-family="monospace" font-size="8" font-weight="700" fill="var(--amber-text)">[T1] → жди → [T2] → [T3]</text>' +
+                '<text x="84" y="64" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--teal-text)">asyncio (официант)</text>' +
+                '<rect x="12" y="72" width="144" height="46" rx="6" fill="var(--teal-soft)" stroke="var(--teal)" stroke-width="1.2"/>' +
+                '<text x="84" y="88" text-anchor="middle" font-family="monospace" font-size="8" font-weight="700" fill="var(--teal-text)">Event Loop: gather(A, B)</text>' +
+                '<text x="84" y="101" text-anchor="middle" font-family="monospace" font-size="7.5" fill="var(--text)">A: start → await → done</text>' +
+                '<text x="84" y="112" text-anchor="middle" font-family="monospace" font-size="7.5" fill="var(--text)">B:   start → await → done</text>' +
+                '<line x1="170" y1="10" x2="170" y2="122" stroke="var(--border-strong)" stroke-dasharray="3 3"/>' +
+                '<text x="255" y="15" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--accent-text)">SQL-транзакция ACID</text>' +
+                '<rect x="184" y="23" width="142" height="24" rx="6" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.2"/>' +
+                '<text x="255" y="38" text-anchor="middle" font-family="monospace" font-size="8" font-weight="700" fill="var(--accent-text)">BEGIN TRANSACTION</text>' +
+                '<rect x="184" y="54" width="142" height="24" rx="6" fill="var(--surface-subtle)" stroke="var(--border-strong)"/>' +
+                '<text x="255" y="69" text-anchor="middle" font-family="monospace" font-size="7.8" fill="var(--text)">UPDATE ... WHERE id = ?</text>' +
+                '<rect x="184" y="88" width="67" height="29" rx="6" fill="var(--emerald-soft)" stroke="var(--emerald)" stroke-width="1.2"/>' +
+                '<text x="217.5" y="101" text-anchor="middle" font-family="monospace" font-size="7.8" font-weight="700" fill="var(--emerald-text)">COMMIT</text>' +
+                '<text x="217.5" y="111" text-anchor="middle" font-size="7" fill="var(--text-muted)">успех ✓</text>' +
+                '<rect x="259" y="88" width="67" height="29" rx="6" fill="var(--coral-soft)" stroke="var(--coral)" stroke-width="1.2"/>' +
+                '<text x="292.5" y="101" text-anchor="middle" font-family="monospace" font-size="7.8" font-weight="700" fill="var(--coral-text)">ROLLBACK</text>' +
+                '<text x="292.5" y="111" text-anchor="middle" font-size="7" fill="var(--text-muted)">откат ↺</text>' +
+              '</svg></div>' +
+              '<p class="diagram-caption">asyncio переключает задачи в точках await (отлично для API/LLM), а транзакции SQLite гарантируют «всё или ничего».</p>' +
+            '</div>'
+          );
+        }
 
         if (mid === '4.4') {
           var cells = '';
