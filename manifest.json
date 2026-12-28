@@ -1,11 +1,18 @@
 {
   "schemaVersion": 1,
-  "version": "3.0.0",
-  "updatedAt": "2026-12-27T20:21:09Z",
+  "version": "4.0.0",
+  "updatedAt": "2026-12-28T06:05:40Z",
   "repo": "AtomProj/PyHood",
   "lessonsUrl": "https://raw.githubusercontent.com/AtomProj/PyHood/main/lessons.json",
+  "textbookUrl": "https://raw.githubusercontent.com/AtomProj/PyHood/main/textbook.json",
   "modules": 27,
   "lessons": 97,
   "steps": 547,
-  "traps": 194
+  "traps": 194,
+  "textbookParts": 5,
+  "textbookChapters": 20,
+  "textbookSections": 87,
+  "textbookDefinitions": 79,
+  "textbookExamples": 80,
+  "textbookCallouts": 111
 }
