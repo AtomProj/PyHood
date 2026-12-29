@@ -49,7 +49,7 @@ def main():
 
     manifest = {
         "schemaVersion": 1,
-        "version": "4.0.0",
+        "version": "4.1.0",
         "updatedAt": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "repo": "AtomProj/PyHood",
         "lessonsUrl": "https://raw.githubusercontent.com/AtomProj/PyHood/main/lessons.json",

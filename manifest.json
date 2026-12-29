@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "version": "4.0.0",
-  "updatedAt": "2026-12-28T06:05:40Z",
+  "version": "4.1.0",
+  "updatedAt": "2026-12-29T08:38:17Z",
   "repo": "AtomProj/PyHood",
   "lessonsUrl": "https://raw.githubusercontent.com/AtomProj/PyHood/main/lessons.json",
   "textbookUrl": "https://raw.githubusercontent.com/AtomProj/PyHood/main/textbook.json",
@@ -13,6 +13,6 @@
   "textbookChapters": 20,
   "textbookSections": 87,
   "textbookDefinitions": 79,
-  "textbookExamples": 80,
-  "textbookCallouts": 111
+  "textbookExamples": 84,
+  "textbookCallouts": 115
 }

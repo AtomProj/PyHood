@@ -390,6 +390,34 @@ flatten: [1, 2, 3, 4, 5]
                     ],
                     conclusion="Когда результат нужен **один раз** для передачи в `sum()`, `any()`, `max()` или цикл `for` — заменяйте квадратные скобки `[...]` на генераторные `(...)`.",
                 ),
+                example(
+                    title="Ленивые map() и filter() (Адонин, Гл. 11.3)",
+                    intro="Как и генераторы, встроенные `map(fn, iterable, ...)` и `filter(pred, iterable)` возвращают **ленивые одноразовые итераторы**, а `map` умеет идти сразу по нескольким спискам!",
+                    code="""
+nums = [1, 2, 3, 4, 5, 6]
+squares_it = map(lambda x: x * x, nums)
+evens_it = filter(lambda x: x % 2 == 0, nums)
+print("map (квадраты):", list(squares_it))
+print("map повторно:  ", list(squares_it))  # уже исчерпан!
+print("filter (чётные):", list(evens_it))
+
+# map сразу по двум спискам (складываем попарно)
+a, b = [10, 20, 30], [1, 2, 3]
+print("Попарные суммы:", list(map(lambda x, y: x + y, a, b)))
+""",
+                    output="""
+map (квадраты): [1, 4, 9, 16, 25, 36]
+map повторно:   []
+filter (чётные): [2, 4, 6]
+Попарные суммы: [11, 22, 33]
+""",
+                    breakdown=[
+                        "`map(fn, seq)` применяет функцию к каждому элементу по запросу (без создания промежуточного списка до вызова `list(...)`).",
+                        "`filter(pred, seq)` оставляет только элементы, для которых `pred(x)` истинно (если передать `None`, отбрасываются все falsy-значения: `0`, `''`, `None`).",
+                        "При передаче двух итерируемых в `map(fn, a, b)` функция получает пары элементов и останавливается по короткому списку — как `zip`!",
+                    ],
+                    conclusion="Когда у вас уже есть готовая функция (`map(int, tokens)`, `map(str.strip, lines)`), `map` работает быстрее и чище; когда же приходится писать `lambda`, в Python обычно читабельнее генератор `(x * x for x in nums if x % 2 == 0)`.",
+                ),
                 callout(
                     kind="rag_bridge",
                     title="Чанкинг гигантских документов без переполнения памяти",
@@ -453,6 +481,20 @@ L3: gamma
                         "Метод `.rstrip()` убирает завершающий символ перевода строки `\\n`.",
                     ],
                     conclusion="Правило без исключений: всегда открывайте файлы через `with open(path, ..., encoding='utf-8') as f:` и читайте большие файлы построчно циклом `for line in f:`.",
+                ),
+                callout(
+                    kind="deep_dive",
+                    title="Двоичные (бинарные) файлы: режимы 'rb' и 'wb' (Адонин, Гл. 7.7)",
+                    paragraphs=[
+                        "Картинки (`JPEG`, `PNG`), аудио/видео (`MP3`, `MP4`), архивы (`ZIP`), PDF и базы данных хранят **сырые байты**, а не текст. Если открыть картинку в текстовом режиме `'r'`, Python попытается декодировать её как UTF-8 и немедленно упадёт с `UnicodeDecodeError`!",
+                        "Для бинарных файлов используют режимы **`'rb'`** (чтение байтов) и **`'wb'`** (запись байтов) **без аргумента `encoding`** (передача `encoding` в бинарном режиме вызывает `ValueError`). Крупные файлы копируют порциями (чанками по `64 КБ`), чтобы не забивать ОЗУ.",
+                    ],
+                    code="""
+# Копирование изображения / PDF в двоичном режиме (Адонин, Листинг 7.125):
+with open("image.jpg", "rb") as src, open("copy.jpg", "wb") as dst:
+    while chunk := src.read(65536):
+        dst.write(chunk)
+""",
                 ),
             ],
         ),
@@ -829,19 +871,33 @@ Docstring:   Складывает два числа.
         section(
             id="s12-2",
             num="12.2",
-            title="Декоратор с аргументами (@upakovka Адонина) и стек декораторов",
+            title="Декоратор с аргументами (@log_args, фабрика декораторов) и стек декораторов",
             blocks=[
                 prose([
-                    "А что если самому декоратору нужно передать параметр — например, `@retry(times=3)` или `@upakovka('красная бумага')`? Тогда нужна **фабрика декораторов**: функция в **3 уровня вложенности**: внешний уровень принимает настройки, средний — целевую функцию `fn`, внутренний (`wrapper`) — аргументы вызова!",
-                    "Из книги А. М. Адонина (Гл. 14.2–14.3) классическая метафора: функция `podarok()` возвращает `'шуруповёрт'`, а декоратор **`@upakovka(material)`** заворачивает подарок в указанную обёртку!",
+                    "В книге А. М. Адонина (Гл. 14.2–14.3, Листинги 14.6–14.11) разобраны два важных шага: сначала простой декоратор **`@upakovka`** оборачивает функцию `podarok()` («шуруповёрт») и логирует её вызов (плюс стек `@timer` над `@upakovka`), а в Гл. 14.3 показан декоратор **`@log_args`** с `*args, **kwargs` для декорирования функций, принимающих любые аргументы (например, `summa(a, b)`).",
+                    "А что если нужно передать параметры **самому декоратору** — например, `@retry(attempts=3)` или `@wrap_with('красная бумага')`? Тогда строят **фабрику декораторов** в **3 уровня вложенности**: внешний уровень принимает настройки, средний — целевую функцию `fn`, внутренний (`wrapper`) — аргументы вызова `*args, **kwargs`!",
                 ]),
                 example(
-                    title="Фабрика @upakovka и порядок стека нескольких декораторов",
-                    intro="Посмотрим на знаменитый «шуруповёрт» Адонина и проверим точный порядок выполнения двух навешенных декораторов.",
+                    title="@log_args (Адонин, Гл. 14.3) + фабрика @wrap_with и стек декораторов",
+                    intro="Сначала применим аутентичный `@log_args` к `summa(a, b)`, а затем разовьём метафору `podarok()` («шуруповёрт») до трёхуровневой фабрики и проверим порядок стека двух декораторов.",
                     code="""
 import functools
 
-def upakovka(material):
+def log_args(fn):
+    @functools.wraps(fn)
+    def logger(*args, **kwargs):
+        print(f"Вызвана {fn.__name__} с args={args}, kwargs={kwargs}")
+        return fn(*args, **kwargs)
+    return logger
+
+@log_args
+def summa(a, b):
+    return a + b
+
+print("summa:", summa(5, 7))
+
+# Развитие идеи: 3-уровневая фабрика декораторов с параметрами
+def wrap_with(material):
     def decorator(fn):
         @functools.wraps(fn)
         def wrapper(*args, **kwargs):
@@ -859,21 +915,24 @@ def ribbon(color):
     return decorator
 
 @ribbon("золотая")
-@upakovka("красная бумага")
+@wrap_with("красная бумага")
 def podarok():
     return "шуруповёрт"
 
 print(podarok())
 """,
                     output="""
+Вызвана summa с args=(5, 7), kwargs={}
+summa: 12
 шуруповёрт [в обёртке: красная бумага] + лента (золотая)
 """,
                     breakdown=[
-                        "Стек применяется **снизу вверх**: сначала `upakovka('красная бумага')(podarok)`, потом результат передаётся в `ribbon('золотая')(...)`!",
-                        "Во время вызова `podarok()` управление сначала заходит во *внешнюю* обёртку (`ribbon`), та вызывает внутреннюю (`upakovka`), а та — исходную функцию `'шуруповёрт'`, после чего строки дописываются наружу.",
+                        "`@log_args` из Гл. 14.3 Адонина использует `(*args, **kwargs)`, чтобы оборачивать любую функцию независимо от числа её параметров.",
+                        "Стек применяется **снизу вверх**: сначала `wrap_with('красная бумага')(podarok)`, потом результат передаётся в `ribbon('золотая')(...)`!",
+                        "Во время вызова `podarok()` управление сначала заходит во *внешнюю* обёртку (`ribbon`), та вызывает внутреннюю (`wrap_with`), а та — исходную функцию `'шуруповёрт'`, после чего строки дописываются наружу.",
                         "Точно так же работают маршруты `@app.get('/ask')` в FastAPI!",
                     ],
-                    conclusion="Если у декоратора есть скобки `@dec(arg)`, значит это **трёхуровневая функция**: `arg → fn → (*args, **kwargs)`. Стек декораторов оборачивается снизу вверх (ближайший к `def` — первый).",
+                    conclusion="Различайте: декоратор *для функции с аргументами* (`@log_args`, 2 уровня + `*args, **kwargs`) и *фабрику декораторов с параметрами* (`@dec(arg)`, 3 уровня: `arg → fn → (*args, **kwargs)`). Стек декораторов всегда оборачивается снизу вверх.",
                 ),
             ],
         ),
@@ -945,20 +1004,20 @@ print("Метка класса:", SearchEngine.tag)
         section(
             id="s12-4",
             num="12.4",
-            title="Декоратор @property: геттеры, сеттеры и валидация (Circle Адонина)",
+            title="Декоратор @property: геттеры, сеттеры и делетер (Circle Адонина)",
             blocks=[
                 prose([
                     "В Java и C++ приходится с первого дня писать методы `get_radius()` и `set_radius(r)`. В Python принят **питоничный путь**: начинайте с обычного публичного атрибута `c.radius`, а когда понадобится проверка (например, радиус не может быть отрицательным!) или вычисляемое поле (`c.area`), превратите его в **`@property`** — **не ломая ни одной строчки внешнего кода**!",
-                    "В книге А. М. Адонина (Гл. 14.5) это показано на классе круга **`Circle`**: чтение `c.radius` выглядит как поле, запись `c.radius = -5` запускает валидацию в `@radius.setter`, а `c.area` вычисляется на лету!",
+                    "В книге А. М. Адонина (Гл. 14.5, Листинги 14.16–14.18) это показано на классе круга **`Circle`** со всеми тремя методами: **геттером** (`@property`), **сеттером** (`@radius.setter`) и **делетером** (`@radius.deleter` для `del c.radius`)!",
                 ]),
                 definition(
                     "Свойство (@property)",
                     "Встроенный дескриптор, позволяющий привязать методы чтения (getter), записи (setter) и удаления (deleter) к синтаксису обычного доступа к атрибуту `obj.attr`.",
-                    "Снаружи это обычная дверь «прочитай / запиши поле», но внутри незаметно стоит охранник, который проверяет число и сам пересчитывает площадь круга.",
+                    "Снаружи это обычная дверь «прочитай / запиши / удали поле», но внутри незаметно стоит охранник, который проверяет число и сам пересчитывает площадь круга.",
                 ),
                 example(
-                    title="Класс Circle с @property, @radius.setter и вычисляемой площадью",
-                    intro="Убедимся, что невалидный радиус сразу отвергается с `ValueError`, а площадь всегда актуальна.",
+                    title="Класс Circle с @property, @radius.setter, @radius.deleter и площадью",
+                    intro="Проверим все три метода из Гл. 14.5 Адонина (чтение, валидацию при записи, удаление `del c.radius`) плюс вычисляемое read-only поле `area`.",
                     code="""
 import math
 
@@ -976,30 +1035,39 @@ class Circle:
             raise ValueError("Радиус должен быть > 0")
         self._radius = value
 
+    @radius.deleter
+    def radius(self):
+        print("Радиус удалён")
+        del self._radius
+
     @property
     def area(self):
         return round(math.pi * self._radius ** 2, 2)
 
-c = Circle(5)
+c = Circle(12)
 print("r =", c.radius, "| площадь =", c.area)
-c.radius = 10
+c.radius = 15
 print("После правки r =", c.radius, "| площадь =", c.area)
 try:
-    c.radius = -3
+    c.radius = -5
 except ValueError as err:
     print("Защита сработала:", err)
+del c.radius
+print("Есть _radius после del?:", hasattr(c, "_radius"))
 """,
                     output="""
-r = 5 | площадь = 78.54
-После правки r = 10 | площадь = 314.16
+r = 12 | площадь = 452.39
+После правки r = 15 | площадь = 706.86
 Защита сработала: Радиус должен быть > 0
+Радиус удалён
+Есть _radius после del?: False
 """,
                     breakdown=[
                         "В `__init__` написано `self.radius = radius` (без подчёркивания!), поэтому валидация срабатывает уже при создании объекта.",
-                        "Внутри геттера и сеттера храним значение в приватном поле `self._radius` — если написать `self.radius`, возникнет бесконечная рекурсия!",
-                        "Свойство `area` не имеет сеттера, поэтому оно доступно **только для чтения** (попытка `c.area = 10` даст `AttributeError`).",
+                        "Внутри геттера, сеттера и делетера работаем с внутренним полем `self._radius` — если написать `self.radius`, возникнет бесконечная рекурсия!",
+                        "Конструкция `del c.radius` вызывает `@radius.deleter` (Листинг 14.18 Адонина), а свойство `area` без сеттера доступно **только для чтения**.",
                     ],
-                    conclusion="`@property` — идеальное сочетание простоты и контроля: код клиента пишет `c.radius`, а класс полностью управляет проверкой и вычислениями.",
+                    conclusion="`@property` — идеальное сочетание простоты и контроля: код клиента пишет `c.radius`, а класс полностью управляет чтением, валидацией и удалением.",
                 ),
                 callout(
                     kind="analogy",
@@ -1109,55 +1177,63 @@ print("Валидное имя:", User.is_valid_name("Ив"))
                     "В Python нет жёсткого модификатора `private`, как в C++ или Java — действует принцип *«мы все здесь взрослые люди»* и три соглашения именования:",
                 ]),
                 bullets_dummy := prose([], bullets=[
-                    "**`name`** — публичный атрибут (часть внешнего контракта).",
+                    "**`name`** — публичный атрибут или метод (часть внешнего контракта).",
                     "**`_name`** — внутренний / защищённый (*protected*): предупреждение «не трогай снаружи, это деталь реализации».",
-                    "**`__name`** — приватный: включает **name mangling** (искажение имени): Python переименовывает его в **`_ClassName__name`**, чтобы защитить от случайной перезаписи в классах-наследниках!",
+                    "**`__name`** — приватный: включает **name mangling** (искажение имени): Python переименовывает его в **`_ClassName__name`**, чтобы спрятать внутреннюю кухню и защитить от случайной перезаписи в наследниках!",
                 ]),
                 example(
-                    title="Утюг Flatiron из книги Адонина (Гл. 13.4)",
-                    intro="Посмотрим, как прямое обращение `iron.__temp` падает с `AttributeError`, а реальное имя спрятано в `iron.__dict__`.",
+                    title="Утюг Flatiron из книги Адонина (Гл. 13.4, Листинги 13.13–13.14)",
+                    intro="В оригинале у Адонина пользователь нажимает **одну кнопку `turn_on()`**, а внутренние шаги утюга (`__power_supply_on`, `__lamp_on`, `__checking_temperature`, `__turn_off`) скрыты двойным подчёркиванием. Проверим `AttributeError` и name mangling!",
                     code="""
 class Flatiron:
-    def __init__(self, temp=100):
-        self.__temp = temp  # станет _Flatiron__temp
+    def turn_on(self):
+        print("Кнопка включена")
+        self.__power_supply_on()
+        self.__lamp_on()
+        self.__checking_temperature()
+        self.__turn_off()
 
-    def set_temp(self, value):
-        if 50 <= value <= 220:
-            self.__temp = value
-        else:
-            raise ValueError("Опасная температура!")
+    def __power_supply_on(self):
+        print("Подача тока")
 
-    def get_temp(self):
-        return self.__temp
+    def __lamp_on(self):
+        print("Загорелась лампочка")
 
-iron = Flatiron(120)
-iron.set_temp(180)
-print("Температура:", iron.get_temp())
-print("Ключи __dict__:", list(iron.__dict__.keys()))
+    def __checking_temperature(self):
+        print("Проверка температуры")
+
+    def __turn_off(self):
+        print("Выключение")
+
+iron = Flatiron()
+iron.turn_on()
 try:
-    print(iron.__temp)
+    iron.__checking_temperature()
 except AttributeError as err:
-    print("Прямое чтение __temp:", err)
-print("Через mangling (только для отладки):", iron._Flatiron__temp)
+    print("Прямой вызов запрещён:", err)
+print("Есть _Flatiron__checking_temperature?:", hasattr(iron, "_Flatiron__checking_temperature"))
 """,
                     output="""
-Температура: 180
-Ключи __dict__: ['_Flatiron__temp']
-Прямое чтение __temp: 'Flatiron' object has no attribute '__temp'
-Через mangling (только для отладки): 180
+Кнопка включена
+Подача тока
+Загорелась лампочка
+Проверка температуры
+Выключение
+Прямой вызов запрещён: 'Flatiron' object has no attribute '__checking_temperature'
+Есть _Flatiron__checking_temperature?: True
 """,
                     breakdown=[
-                        "Двойное подчёркивание `self.__temp` не делает поле криптографически секретным — оно лишь переименовывается компилятором в `_Flatiron__temp`.",
-                        "Поэтому `iron.__dict__` честно показывает ключ `'_Flatiron__temp'`.",
+                        "Публичный интерфейс утюга — один метод `turn_on()`. Вызвать напрямую `iron.__checking_temperature()` нельзя — Python переименовал метод в `_Flatiron__checking_temperature`.",
+                        "А в Гл. 13.5 (Листинг 13.17) Адонин показывает классические геттер и сеттер `get_balance()` / `set_balance(amount)` для приватного атрибута `self.__balance` в классе `Bank_account` (в современном Python вместо них ещё удобнее использовать `@property` из Гл. 12.4!).",
                     ],
-                    conclusion="В 95% задач в Python достаточно одного подчёркивания `self._field` (и `@property` при необходимости проверки). Двойное `__field` оставляйте для защиты от конфликтов имён в наследовании.",
+                    conclusion="В 95% задач в Python достаточно одного подчёркивания `self._field` (и `@property` при необходимости проверки). Двойное `__field` / `__method` оставляйте для защиты от конфликтов имён в наследовании и сокрытия внутренних шагов.",
                 ),
             ],
         ),
         section(
             id="s13-3",
             num="13.3",
-            title="Наследование, super(), MRO и полиморфизм (Адонин, Гл. 16)",
+            title="Наследование, встроенные типы, делегирование, MRO и полиморфизм (Адонин, Гл. 16)",
             blocks=[
                 prose([
                     "**Наследование** позволяет создать новый класс-потомок, который переиспользует код родителя и расширяет или переопределяет его поведение. Функция **`super()`** вызывает следующий класс по **MRO (Method Resolution Order)** — алгоритму линеаризации C3, определяющему строгий порядок поиска атрибутов и методов (особенно важно при множественном наследовании!).",
@@ -1168,73 +1244,129 @@ print("Через mangling (только для отладки):", iron._Flatiro
                     "Слева — иерархия Character → Warrior (super().__init__ и MRO). Справа — экономия памяти __slots__ против обычного словаря __dict__.",
                 ),
                 example(
-                    title="Character → Warrior (Ульрик) + полиморфизм animal_sound",
-                    intro="Воспроизведём оба знаковых примера из Гл. 16 книги А. М. Адонина и распечатаем цепочку MRO.",
+                    title="Наследование Character (Ульрик, Гл. 16.1/16.4) и полиморфизм animal_sound (Гл. 16.6)",
+                    intro="В Гл. 16.1 и 16.4 Адонина от `Character` наследуются `Merchants` (Лукан) и `Artisans` (Алвор) с общим `sword_skill()`, а сквозной герой Ульрик (`Character('Ульрик', 30)` из Гл. 16.5) здесь расширен до `Warrior` для демонстрации `super().__init__`; ниже — точный `animal_sound` с `make_sound()` из Гл. 16.6.",
                     code="""
 class Character:
     def __init__(self, name, hp):
         self.name = name
         self.hp = hp
+    def sword_skill(self):
+        return "базовый удар мечом"
 
 class Warrior(Character):
     def __init__(self, name, hp, weapon):
         super().__init__(name, hp)
         self.weapon = weapon
+    def sword_skill(self):
+        return super().sword_skill() + f" ({self.weapon})"
 
 w = Warrior("Ульрик", 120, "секира")
-print(f"{w.name}: HP={w.hp}, оружие={w.weapon}")
+print(f"{w.name}: HP={w.hp} | {w.sword_skill()}")
 print("MRO Warrior:", [c.__name__ for c in Warrior.__mro__])
 
-# Полиморфизм (утиная типизация)
+# Полиморфизм (Адонин, Гл. 16.6: единый метод make_sound)
 class Cat:
-    def speak(self): return "Мяу"
+    def make_sound(self): return "Мяу"
 class Dog:
-    def speak(self): return "Гав"
+    def make_sound(self): return "Гав"
 class Duck:
-    def speak(self): return "Кря"
+    def make_sound(self): return "Кря"
 
 def animal_sound(animal):
-    return animal.speak()
+    return animal.make_sound()
 
 print("Звуки:", [animal_sound(a) for a in (Cat(), Dog(), Duck())])
 """,
                     output="""
-Ульрик: HP=120, оружие=секира
+Ульрик: HP=120 | базовый удар мечом (секира)
 MRO Warrior: ['Warrior', 'Character', 'object']
 Звуки: ['Мяу', 'Гав', 'Кря']
 """,
                     breakdown=[
-                        "`super().__init__(name, hp)` переиспользовал инициализацию родителя `Character` — без дублирования `self.name = ...`!",
+                        "`super().__init__(name, hp)` и `super().sword_skill()` переиспользуют логику родителя `Character` без дублирования кода!",
                         "Цепочка `Warrior.__mro__` показывает точный маршрут поиска методов: `Warrior → Character → object`.",
-                        "Функции `animal_sound` всё равно, унаследованы ли `Cat`, `Dog` и `Duck` от общего предка — ей важен лишь метод `.speak()`.",
+                        "Функции `animal_sound` всё равно, унаследованы ли `Cat`, `Dog` и `Duck` от общего предка — ей важен лишь метод `.make_sound()`.",
                     ],
-                    conclusion="Предпочитайте **композицию** («сервис *содержит* ретривер и хранилище») глубоким деревьям наследования. Наследование применяйте, когда связь действительно «**является** разновидностью» (`Warrior` является `Character`).",
+                    conclusion="Наследование применяйте, когда связь действительно «**является** разновидностью» (`Warrior` является `Character`). В остальных случаях выбирайте **делегирование (композицию)**!",
+                ),
+                example(
+                    title="Наследование от встроенного list (Гл. 16.2) и делегирование TaskList → Manager (Гл. 16.3)",
+                    intro="В Гл. 16.2 Адонина показано, как расширить встроенный тип (`list`, `dict`, `str`), а в Гл. 16.3 (Листинг 16.9) — как передать работу встроенному объекту через **делегирование** (`Manager` содержит `TaskList`).",
+                    code="""
+# 1. Наследование от встроенного типа list (Гл. 16.2)
+class SortedList(list):
+    def append(self, value):
+        super().append(value)
+        self.sort()
+
+nums = SortedList([30, 10])
+nums.append(20)
+print("SortedList:", nums)
+
+# 2. Делегирование / композиция (Адонин, Гл. 16.3, Листинг 16.9)
+class TaskList:
+    def __init__(self):
+        self.tasks = []
+    def add_task(self, task):
+        self.tasks.append(task)
+    def remove_task(self, task):
+        self.tasks.remove(task)
+
+class Manager:
+    def __init__(self):
+        self._task_list = TaskList()  # делегируем хранение!
+    def assign(self, task):
+        self._task_list.add_task(task)
+    def complete(self, task):
+        self._task_list.remove_task(task)
+    def pending(self):
+        return list(self._task_list.tasks)
+
+mgr = Manager()
+mgr.assign("Написать тесты")
+mgr.assign("Проверить RAG")
+mgr.complete("Написать тесты")
+print("Осталось задач:", mgr.pending())
+""",
+                    output="""
+SortedList: [10, 20, 30]
+Осталось задач: ['Проверить RAG']
+""",
+                    breakdown=[
+                        "`SortedList(list)` получает бесплатно `len()`, срезы, `for` и перехватывает только `append()`, вызывая `super().append(value)` + `self.sort()`.",
+                        "`Manager` не наследует `TaskList`, а **владеет** им (`self._task_list`) и делегирует операции — завтра можно заменить список на SQLite, не сломав интерфейс `Manager`!",
+                    ],
+                    conclusion="Правило архитектуры (и в `my_rag_service`): **предпочитайте делегирование/композицию** («сервис *содержит* ретривер и БД») глубоким деревьям наследования!",
                 ),
             ],
         ),
         section(
             id="s13-4",
             num="13.4",
-            title="Специальные (dunder) методы: Coordinates, Slovar и Resource (Адонин, Гл. 15)",
+            title="Специальные (dunder) методы: все 9 семейств (Адонин, Гл. 15)",
             blocks=[
                 prose([
-                    "**Специальные (магические / dunder) методы** с двойными подчёркиваниями (`__repr__`, `__add__`, `__eq__`, `__len__`, `__missing__`, `__enter__`/`__exit__`, `__call__`) — это крючки, позволяющие *вашим* классам вести себя точно как встроенные типы Python: складываться знаком `+`, красиво печататься, работать в `with` и вызываться как функция!",
+                    "**Специальные (магические / dunder) методы** с двойными подчёркиваниями (`__repr__`, `__add__`, `__eq__`, `__getitem__`, `__missing__`, `__enter__`/`__exit__`, `__int__`, `__hash__`, `__call__`) — это крючки, позволяющие *вашим* классам вести себя точно как встроенные типы Python: складываться знаком `+`, сравниваться `<`, индексироваться `[]`, преобразовываться `int()`, работать в `with` и `set`!",
                 ]),
                 table(
-                    headers=["Операция / конструкция", "Вызываемый dunder-метод", "Назначение"],
+                    headers=["Семейство (Адонин, Гл. 15)", "Dunder-методы", "Назначение и триггер"],
                     rows=[
-                        ["`repr(x)` / отладка", "`__repr__(self)`", "Однозначное представление для разработчика."],
-                        ["`str(x)` / `print(x)`", "`__str__(self)`", "Красивый вывод для человека (иначе fallback на `__repr__`)."],
-                        ["`a + b`, `a == b`", "`__add__`, `__eq__`", "Арифметика и сравнение (при кастомном `__eq__` без `__hash__` класс станет unhashable!)."],
-                        ["`d[missing_key]`", "`__missing__(self, key)`", "Наследование от `dict`: реакция на отсутствие ключа."],
-                        ["`with obj as x:`", "`__enter__`, `__exit__`", "Свой менеджер контекста с гарантированной уборкой."],
-                        ["`obj(arg)`", "`__call__(self, arg)`", "Экземпляр становится вызываемым как функция."],
+                        ["**15.2 Арифметика**", "`__add__`, `__sub__`, `__mul__`, `__truediv__`", "Операторы `+`, `-`, `*`, `/` (возвращайте `NotImplemented` для чужих типов)."],
+                        ["**15.3 Создание**", "`__new__(cls, ...)`, `__init__(self, ...)`", "`__new__` выделяет память и создаёт объект; `__init__` заполняет поля."],
+                        ["**15.4 Представление**", "`__repr__(self)`, `__str__(self)`", "`repr()` / списки / отладка vs красивый `print()`."],
+                        ["**15.5 Сравнение**", "`__eq__`, `__ne__`, `__lt__`, `__le__`, `__gt__`, `__ge__`", "Операторы `==`, `<`, сортировка `sorted()` (удобно с `@functools.total_ordering`)."],
+                        ["**15.6 Итерирование**", "`__iter__(self)`, `__next__(self)`", "Протокол цикла `for` и `next()` до `StopIteration`."],
+                        ["**15.7 Доступ `[]`**", "`__getitem__`, `__setitem__`, `__delitem__`, `__missing__`", "Индексация `obj[k]`, присваивание, `del obj[k]`, промах в `dict` (`Slovar`)."],
+                        ["**15.8 Контекст `with`**", "`__enter__(self)`, `__exit__(self, et, ev, tb)`", "Автоматическое освобождение ресурса (`Resource`)."],
+                        ["**15.9 Типы**", "`__int__`, `__float__`, `__bool__`, `__len__`", "Преобразования `int(obj)`, `float(obj)`, `bool(obj)`, `len(obj)`."],
+                        ["**15.10 Прочие**", "`__hash__`, `__getattr__`, `__setattr__`, `__call__`", "Ключи `dict`/`set` (контракт с `__eq__`), динамические атрибуты, вызов `obj()`."],
                     ],
-                    caption="Ключевые магические методы из главы 15 книги А. М. Адонина.",
+                    caption="Полная карта всех 9 семейств магических методов из главы 15 книги А. М. Адонина.",
                 ),
                 example(
                     title="Coordinates (__add__), Slovar (__missing__) и Resource (__enter__/__exit__)",
-                    intro="Соберём три наглядных класса из Гл. 15 Адонина в одном исполняемом примере.",
+                    intro="Соберём три знаковых класса из Гл. 15.2, 15.7 и 15.8 Адонина в одном исполняемом примере.",
                     code="""
 class Coordinates:
     def __init__(self, x, y):
@@ -1246,14 +1378,14 @@ class Coordinates:
     def __repr__(self):
         return f"Coordinates({self.x}, {self.y})"
 
-print("Сумма точек:", Coordinates(2, 3) + Coordinates(5, -1))
+print("Сумма точек:", Coordinates(10, 10) + Coordinates(5, 5))
 
 class Slovar(dict):
     def __missing__(self, key):
-        return f"<ключ '{key}' не найден>"
+        return f"Ключ {key} отсутствует"
 
-s = Slovar(python="язык")
-print(s["python"], "|", s["java"])
+s = Slovar({"A": 1, "B": 2})
+print(s["A"], "|", s["C"])
 
 class Resource:
     def __enter__(self):
@@ -1267,18 +1399,64 @@ with Resource() as r:
     print("   Работаю с", r)
 """,
                     output="""
-Сумма точек: Coordinates(7, 2)
-язык | <ключ 'java' не найден>
+Сумма точек: Coordinates(15, 15)
+1 | Ключ C отсутствует
 -> Ресурс открыт
    Работаю с conn-1
 <- Ресурс закрыт (ошибка: None )
 """,
                     breakdown=[
                         "В `__add__` возврат `NotImplemented` (не `raise TypeError`!) позволяет Python попробовать правый метод `other.__radd__(self)`.",
-                        "`Slovar(dict)` перехватывает промах в `s['java']` через `__missing__` и вместо `KeyError` отдаёт безопасное значение.",
+                        "`Slovar(dict)` (Листинг 15.14) перехватывает промах в `s['C']` через `__missing__` и вместо `KeyError` отдаёт безопасное сообщение.",
                         "В `Resource.__exit__` возврат `False` гарантирует, что реальная ошибка внутри `with` не будет тихо проглочена!",
                     ],
                     conclusion="Зная dunder-методы, вы перестаёте видеть синтаксис Python как «чёрный ящик»: за каждым оператором (`+`, `[]`, `in`, `with`, `for`, `()`) стоит обычный метод протокола.",
+                ),
+                example(
+                    title="Контейнер Spisok ([]), преобразование Item (int/bool) и сравнение + __hash__ (Гл. 15.5, 15.7, 15.9–15.10)",
+                    intro="Проверим остальные семейства из Гл. 15 Адонина: индексацию, сортировку, `int(item)` и хранение объектов в `set`.",
+                    code="""
+class Spisok:
+    def __init__(self, data):
+        self.data = list(data)
+    def __getitem__(self, i): return self.data[i]
+    def __setitem__(self, i, v): self.data[i] = v
+    def __delitem__(self, i): del self.data[i]
+    def __len__(self): return len(self.data)
+
+sp = Spisok([10, 20, 30])
+sp[1] = 50
+del sp[0]
+print("Spisok:", sp.data, "len =", len(sp))
+
+class Item:
+    def __init__(self, name, price):
+        self.name, self.price = name, price
+    def __int__(self): return int(self.price)
+    def __bool__(self): return self.price > 0
+    def __eq__(self, other):
+        return isinstance(other, Item) and (self.name, self.price) == (other.name, other.price)
+    def __lt__(self, other): return self.price < other.price
+    def __hash__(self): return hash((self.name, self.price))
+    def __repr__(self): return f"{self.name}({self.price})"
+
+items = [Item("Книга", 19.99), Item("Ручка", 2.5), Item("Книга", 19.99)]
+print("int(Книга):", int(items[0]), "| bool(0):", bool(Item("Ноль", 0)))
+print("Отсортировано:", sorted(items))
+print("Уникальные в set:", len(set(items)))
+""",
+                    output="""
+Spisok: [50, 30] len = 2
+int(Книга): 19 | bool(0): False
+Отсортировано: [Ручка(2.5), Книга(19.99), Книга(19.99)]
+Уникальные в set: 2
+""",
+                    breakdown=[
+                        "В `Spisok` (Листинг 15.10 Адонина) методы `__getitem__`/`__setitem__`/`__delitem__` полностью управляют квадратными скобками `[]`.",
+                        "В `Item` (Листинг 15.20) `__int__` превращает `19.99` в `19`, а `__lt__` включает стандартную сортировку `sorted()`!",
+                        "Контракт хеширования (Гл. 15.10): если вы переопределили `__eq__`, Python автоматически ставит `__hash__ = None`; чтобы объект можно было класть в `set`/`dict`, реализуйте `__hash__` по тем же неизменяемым полям (равные объекты обязаны иметь равный хеш!).",
+                    ],
+                    conclusion="Никогда не нарушайте контракт `a == b ⇒ hash(a) == hash(b)` и не включайте в `__hash__` изменяемые атрибуты — иначе объект «потеряется» внутри `set` или `dict`.",
                 ),
             ],
         ),
@@ -1353,14 +1531,14 @@ Chunk(chunk_id='c01', text='Привет RAG', access='public') | есть __dic
     ],
     takeaways=[
         "`self` — ссылка на текущий экземпляр; не кладите изменяемые `[]`/`{}` на уровень атрибутов класса.",
-        "В Python приняты `_protected` (конвенция) и `__private` (name mangling → `_ClassName__field`).",
-        "`super()` идёт строго по цепочке `MRO`; для полиморфизма работает утиная типизация, `ABC` и `Protocol`.",
-        "Dunder-методы (`__repr__`, `__add__`, `__missing__`, `__enter__`/`__exit__`) интегрируют ваши классы в синтаксис Python.",
+        "В Python приняты `_protected` (конвенция) и `__private` (name mangling → `_ClassName__field`, как в `Flatiron`).",
+        "`super()` идёт строго по цепочке `MRO`; когда объект «содержит» другой, выбирайте **делегирование** (`Manager` → `TaskList`).",
+        "9 семейств dunder-методов (`__repr__`, `__add__`, `__eq__`/`__hash__`, `__getitem__`/`__missing__`, `__enter__`/`__exit__`, `__int__`) интегрируют ваши классы в синтаксис Python.",
         "`__slots__` убирает `__dict__` и экономит память в разы; `@dataclass(slots=True)` убирает шаблонный код.",
     ],
     self_check=[
-        qa("В чём реальный смысл `self.__temp` в классе `Flatiron`?",
-           "Name mangling переименовывает его в `_Flatiron__temp`, защищая от случайного конфликта имён в подклассах (но не от намеренного чтения)."),
+        qa("В чём реальный смысл двойного подчёркивания `self.__checking_temperature()` в классе `Flatiron`?",
+           "Name mangling переименовывает его в `_Flatiron__checking_temperature`, скрывая внутреннюю реализацию утюга от случайного вызова снаружи и конфликта имён в подклассах."),
         qa("Почему в `__add__` нужно возвращать `NotImplemented`, а не выбрасывать `TypeError`?",
            "Возврат `NotImplemented` даёт интерпретатору шанс вызвать зеркальный метод `other.__radd__(self)` перед тем, как выдать `TypeError`."),
         qa("Как в 2–3 раза (а иногда в 7 раз) уменьшить память миллиона маленьких объектов?",

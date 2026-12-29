@@ -25,7 +25,7 @@ def build_textbook(course_data: dict[str, Any]) -> tuple[dict[str, Any], dict[st
             "Последовательное руководство в 5 частях и 20 главах по материалам "
             "«Поколения Python», книги А. М. Адонина (2025) и архитектуры my_rag_service."
         ),
-        "version": "4.0.0",
+        "version": "4.1.0",
         "parts": parts,
     }
     return verify_textbook(raw_book, course_data)
