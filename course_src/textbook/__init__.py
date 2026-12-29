@@ -6,6 +6,8 @@ from typing import Any
 
 from .enrichments import apply_enrichments
 from .final_extras import apply_final_extras
+from .handbook import build_handbook
+from .master_insights import apply_master_insights
 from .part1_foundations import PART_1
 from .part2_collections import PART_2
 from .part3_functions_oop import PART_3
@@ -20,14 +22,17 @@ def build_textbook(course_data: dict[str, Any]) -> tuple[dict[str, Any], dict[st
     apply_enrichments(parts)
     apply_final_extras(parts)
     apply_plain_language(parts)
+    apply_master_insights(parts)
+    handbook = build_handbook(parts)
     raw_book: dict[str, Any] = {
         "schemaVersion": 1,
         "title": "Учебник Python: от модели памяти до ИИ-агентов и RAG",
         "subtitle": (
             "Последовательное руководство в 5 частях и 20 главах по материалам "
-            "«Поколения Python», книги А. М. Адонина (2025) и архитектуры my_rag_service."
+            "«Поколения Python», книги А. М. Адонина (2025), современного стека 2026 и my_rag_service."
         ),
-        "version": "4.2.0",
+        "version": "5.0.0",
         "parts": parts,
+        "handbook": handbook,
     }
     return verify_textbook(raw_book, course_data)

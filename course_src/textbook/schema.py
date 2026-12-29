@@ -15,6 +15,7 @@ ALLOWED_CALLOUT_KINDS = {
     "pitfall",
     "deep_dive",
     "rag_bridge",
+    "master_tip",
 }
 
 ALLOWED_DIAGRAMS = {
@@ -335,6 +336,17 @@ def verify_textbook(
     assert stats["tables"] >= 20, f"Need >=20 tables, got {stats['tables']}"
     assert len(seen_diagrams) == 8, f"Need all 8 diagrams, got {sorted(seen_diagrams)}"
     assert stats["selfChecks"] >= 70, f"Need >=70 selfCheck items, got {stats['selfChecks']}"
+
+    handbook = cleaned.get("handbook", [])
+    assert isinstance(handbook, list) and len(handbook) >= 100, f"Need >=100 handbook entries, got {len(handbook)}"
+    seen_hb_ids: set[str] = set()
+    for hb in handbook:
+        assert hb["id"] not in seen_hb_ids, f"Duplicate handbook id: {hb['id']}"
+        seen_hb_ids.add(hb["id"])
+        assert hb["term"].strip() and hb["formal"].strip() and hb["simple"].strip()
+        assert hb["chapterId"] in seen_ch_ids, f"Handbook {hb['id']} bad chapterId {hb['chapterId']}"
+        assert hb["secId"] in seen_sec_ids, f"Handbook {hb['id']} bad secId {hb['secId']}"
+    stats["handbook"] = len(handbook)
 
     raw_bytes = len(json.dumps(cleaned, ensure_ascii=False).encode("utf-8"))
     stats["sizeKB"] = raw_bytes // 1024

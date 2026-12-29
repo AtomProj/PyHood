@@ -51,7 +51,7 @@ def main():
 
     manifest = {
         "schemaVersion": 1,
-        "version": "4.2.0",
+        "version": "5.0.0",
         "updatedAt": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "repo": "AtomProj/PyHood",
         "lessonsUrl": "https://raw.githubusercontent.com/AtomProj/PyHood/main/lessons.json",
@@ -66,6 +66,7 @@ def main():
         "textbookDefinitions": tb_stats["definitions"],
         "textbookExamples": tb_stats["examples"],
         "textbookCallouts": tb_stats["callouts"],
+        "handbookTerms": tb_stats["handbook"],
     }
     manifest_path = ROOT_DIR / "manifest.json"
     manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -104,7 +105,7 @@ def main():
         f"{tb_stats['definitions']} defs, {tb_stats['examples']} examples "
         f"({tb_stats['runnableExamples']} runnable verified), {tb_stats['callouts']} callouts, "
         f"{tb_stats['tables']} tables, {tb_stats['diagrams']} diagrams, "
-        f"{tb_stats['selfChecks']} Q&As"
+        f"{tb_stats['selfChecks']} Q&As, {tb_stats['handbook']} handbook terms"
     )
     print(
         f"lessons.json: {lessons_path.stat().st_size // 1024} KB | "
