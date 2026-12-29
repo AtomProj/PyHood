@@ -11,6 +11,7 @@ from .part2_collections import PART_2
 from .part3_functions_oop import PART_3
 from .part4_engineering import PART_4
 from .part5_rag_agents import PART_5
+from .plain_language import apply_plain_language
 from .schema import verify_textbook
 
 
@@ -18,6 +19,7 @@ def build_textbook(course_data: dict[str, Any]) -> tuple[dict[str, Any], dict[st
     parts = [PART_1, PART_2, PART_3, PART_4, PART_5]
     apply_enrichments(parts)
     apply_final_extras(parts)
+    apply_plain_language(parts)
     raw_book: dict[str, Any] = {
         "schemaVersion": 1,
         "title": "Учебник Python: от модели памяти до ИИ-агентов и RAG",
@@ -25,7 +27,7 @@ def build_textbook(course_data: dict[str, Any]) -> tuple[dict[str, Any], dict[st
             "Последовательное руководство в 5 частях и 20 главах по материалам "
             "«Поколения Python», книги А. М. Адонина (2025) и архитектуры my_rag_service."
         ),
-        "version": "4.1.0",
+        "version": "4.2.0",
         "parts": parts,
     }
     return verify_textbook(raw_book, course_data)

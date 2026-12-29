@@ -14,6 +14,7 @@ import ch2_collections
 import ch3_dicts
 import ch4_std_funcs_oop
 import ch5_practice_ai_rag
+import ch6_beginner_theory
 import ch6_capstone_service
 import ch7_adonin_book
 from textbook import build_textbook
@@ -29,6 +30,7 @@ def main():
     modules.extend(ch5_practice_ai_rag.get_modules())
     modules.extend(ch6_capstone_service.get_modules())
     modules.extend(ch7_adonin_book.get_modules())
+    ch6_beginner_theory.apply(modules)
 
     course = {
         "schemaVersion": 1,
@@ -49,7 +51,7 @@ def main():
 
     manifest = {
         "schemaVersion": 1,
-        "version": "4.1.0",
+        "version": "4.2.0",
         "updatedAt": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "repo": "AtomProj/PyHood",
         "lessonsUrl": "https://raw.githubusercontent.com/AtomProj/PyHood/main/lessons.json",
